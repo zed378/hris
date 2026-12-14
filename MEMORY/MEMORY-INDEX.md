@@ -10,6 +10,7 @@ Add a line here when writing a record — an unindexed record is a record nobody
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-15 | P1-21 | [Refresh grace](./records/2026-12-15-refresh-grace.md) | A replay within 10 seconds of a rotation is refused without ending the session (ADR-041) |
 | 2026-12-14 | PF-03 / PF-20 | [Browser checks](./records/2026-12-14-browser-checks.md) | 64 views at 360 px, ten flows on a real backend, what stays unverified |
 | 2026-12-14 | P3-20 / P4-14 / P5-21 / P1-20 | [Object scope and separation of duties](./records/2026-12-14-object-scope.md) | Who may read colleagues' leave and schedules, own punches, payroll cancellation, push endpoints |
 | 2026-12-14 | P1-19 / P2-11 / P6-25 | [Session, account link and secrets](./records/2026-12-14-session-and-account-link.md) | Refresh race, employee email as identity, partial PII update, tokens in logs, Compose passwords |

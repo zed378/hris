@@ -27,7 +27,7 @@ Written 2026-09-13 against the code. A control listed here was verified to exist
 | Argon2id password hashing | `packages/core/src/auth/password.ts` |
 | An unknown tenant costs the same time as a wrong password | `burnTimingBudget` in `login.ts` |
 | Account lockout after 8 failures for 15 minutes, with `retry-after` | `ACCOUNT_LOCKED`, `login.ts` — no automated test |
-| Refresh tokens: random, stored hashed, rotated on use, reuse treated as theft | `tokens.ts`, `TOKEN_REUSE_DETECTED` |
+| Random refresh tokens stored hashed and rotated on use. A concurrent loser, or a replay within 10 seconds of the rotation, gets 409 and no token (P1-19, ADR-041). Later reuse revokes the family. | `tokens.ts`, `login.ts`, `TOKEN_REUSE_DETECTED` |
 | Refresh token only in an `HttpOnly`, `SameSite=Strict`, `Path=/api/auth` cookie | `session-cookie.ts`, `apps/auth/src/http.ts` |
 | Access token in memory only, 15-minute TTL | `apps/web/src/lib/session.tsx` |
 | Password reset and invitation tokens stored hashed, single use | `action-tokens.ts` |

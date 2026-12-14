@@ -102,8 +102,8 @@ export const DOCS: Partial<Record<RouteId, EndpointDoc>> = {
   'POST /api/auth/refresh': {
     summary: 'Renews the access token using the refresh cookie',
     description:
-      'Concurrent rotations return one success and one 409 CONFLICT. Retry the conflict once with the current cookie. A token that was already replaced ' +
-      'and is used again indicates theft, and is answered TOKEN_REUSE_DETECTED.',
+      'Concurrent rotations return one success and one 409 CONFLICT. Retry the conflict shortly after with the current cookie. A replaced token used again ' +
+      'within 10 seconds is also answered 409. Later use indicates theft: it ends the session and is answered TOKEN_REUSE_DETECTED.',
     request: refreshRequestSchema.partial(),
     response: tokenResponse,
   },

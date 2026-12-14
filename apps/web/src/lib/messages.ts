@@ -31,6 +31,7 @@ export const auditActionLabels = new Map(auditEntries({
       reset_completed: 'Kata sandi diatur ulang',
       reset_requested: 'Pengaturan ulang kata sandi diminta',
     },
+    'token.replay_refused': 'Token sesi lama ditolak sesaat setelah diperbarui',
     'token.reuse_detected': 'Penggunaan ulang token sesi terdeteksi',
   },
   'employee.contract.created': 'Kontrak kerja dibuat',

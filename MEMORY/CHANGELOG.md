@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-15 — Two tabs no longer end a session
+
+A refresh token used again within 10 seconds of its rotation is refused but no longer signs the user out. Later use still revokes the whole session. [Record](./records/2026-12-15-refresh-grace.md)
+
 ### 2026-12-15 — Fixes from the browser check
 
 Offline punches carry their owner and are sent again after reconnecting. A refused punch says so instead of promising a retry. Employees see HR decisions on their punches. Audit entries, roles and leave ledger notes are shown in Indonesian, and page titles survive navigation. [Record](./records/2026-12-14-browser-checks.md)

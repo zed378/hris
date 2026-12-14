@@ -111,6 +111,18 @@
 
 **Goal** — one refresh token yields one successor, and a deactivated superuser is refused at once.
 
+### P1-21 — Grace window after a refresh rotation
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-15-refresh-grace.md) |
+| **Priority** | P1 |
+| **Plan refs** | `docs/PLAN/06` §3.5, `docs/SECURITY/02` §2, ADR-041 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P1-21-refresh-grace.md) |
+| **Surface** | backend, web |
+
+**Goal** — a replay within ten seconds of a rotation is refused without ending the session.
+
 ### P1-20 — Push subscription ownership and endpoint allowlist
 
 | | |

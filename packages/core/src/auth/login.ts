@@ -287,6 +287,14 @@ async function registerFailedAttempt(
   });
 }
 
+/**
+ * How long a replay of a just-rotated token is refused without ending the
+ * session (ADR-041). Two tabs opened together, or a request sent before the new
+ * cookie arrived, replay the old token within milliseconds. Fixed on purpose: a
+ * setting would let a deployment widen the period in which theft goes unpunished.
+ */
+const ROTATION_GRACE_MS = 10_000;
+
 type RefreshOutcome =
   | { kind: 'ok'; tokens: TokenPair }
   | { kind: 'invalid' }
@@ -295,7 +303,9 @@ type RefreshOutcome =
   /** The session was legitimately revoked: logout, a password reset, or incident follow-up. */
   | { kind: 'revoked' }
   /** A token that was ALREADY ROTATED is used again — an indication of theft. */
-  | { kind: 'reuse'; familyId: string; userId: string };
+  | { kind: 'reuse'; familyId: string; userId: string }
+  /** The same, but moments after the rotation and with the session still live. */
+  | { kind: 'replayed'; familyId: string; userId: string };
 
 /**
  * Refresh token rotation with theft detection (docs/PLAN/06 §3.5).
@@ -305,12 +315,15 @@ type RefreshOutcome =
  * stolen, or a copy was left behind on another device. Both demand the same
  * response — revoke the **whole family** of tokens and force a fresh login.
  *
+ * The exception is a replay within ROTATION_GRACE_MS. It is refused too, and
+ * yields no token, but the family stays.
+ *
  * Revoking the whole family rather than only the reused token is the heart of
  * the mechanism: when theft is detected we do not know which party is
  * legitimate, so both are logged out.
  *
  * A trade-off worth knowing: a user on a poor network whose refresh request
- * times out after the server stored it is logged out too. That is chosen
+ * times out after the server stored it is logged out too, once the grace ends. That is chosen
  * deliberately — a lost session is far cheaper than a stolen one.
  */
 export async function refresh(rawToken: string, ctx: LoginContext = {}): Promise<TokenPair> {
@@ -355,6 +368,17 @@ export async function refresh(rawToken: string, ctx: LoginContext = {}): Promise
     // makes everyone who forgets their password trigger a security alarm — and an
     // alarm that is often wrong is an alarm that gets ignored when it is right.
     if (stored.replacedByTokenId !== null) {
+      // The successor is created by the rotation, so its age is the time since the
+      // rotation. A replay writes neither row and cannot extend the window.
+      const successor = await tx.refreshToken.findUnique({
+        where: { id: stored.replacedByTokenId },
+        select: { createdAt: true },
+      });
+      if (successor && Date.now() - successor.createdAt.getTime() <= ROTATION_GRACE_MS) {
+        // Ending a session revokes the whole family, rotated rows included.
+        if (stored.revokedAt !== null) return { kind: 'revoked' };
+        return { kind: 'replayed', familyId: stored.familyId, userId: stored.userId };
+      }
       return { kind: 'reuse', familyId: stored.familyId, userId: stored.userId };
     }
     if (stored.revokedAt !== null) {
@@ -382,6 +406,8 @@ export async function refresh(rawToken: string, ctx: LoginContext = {}): Promise
         userId: stored.userId,
         tokenHash: next.hash,
         familyId: stored.familyId,
+        // Set here so that the grace window reads the clock that wrote it.
+        createdAt: new Date(),
         expiresAt: new Date(Date.now() + refreshTtlDays() * 86_400_000),
         userAgent: ctx.userAgent ?? null,
         ip: ctx.ip ?? null,
@@ -441,6 +467,22 @@ export async function refresh(rawToken: string, ctx: LoginContext = {}): Promise
         ErrorCode.TOKEN_REUSE_DETECTED,
         'Session revoked due to detected token reuse',
       );
+
+    case 'replayed':
+      // Committed on its own for the same reason as above. An operator who
+      // suspects theft needs to find the replays that did not end a session.
+      await withTenant(tenantId, (tx) =>
+        writeAudit(tx, tenantId, {
+          action: 'auth.token.replay_refused',
+          entityType: 'refresh_token_family',
+          entityId: outcome.familyId,
+          actorUserId: outcome.userId,
+          ip: ctx.ip,
+          userAgent: ctx.userAgent,
+          correlationId: ctx.correlationId,
+        }),
+      );
+      throw new AuthError(ErrorCode.CONFLICT, 'Session changed during refresh');
 
     case 'tenant_suspended':
       throw new AuthError(ErrorCode.TENANT_SUSPENDED, 'Company account is temporarily inactive');

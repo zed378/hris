@@ -54,9 +54,9 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Impact | (a)(b)(f) session for any user of any tenant. (c) persistent access. (d) access beyond current grants |
 | Likelihood | Low for (a)(b); Medium for (c)(d) |
 | Mitigation | (a) the algorithm comes from the key, never the token — tested. (b) separate audiences and key realms. (c) `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`; rotated per use; reuse revokes the family. Access token in memory only, 15-minute TTL. (d) access version `av` compared on every request → `401 TOKEN_STALE`. (e) checked at login and refresh |
-| Detection | `TOKEN_REUSE_DETECTED` audit rows |
+| Detection | `auth.token.reuse_detected` audit event for family revocation. `auth.token.replay_refused` for a replay within 10 seconds of the rotation, which is refused without ending the session (ADR-041). |
 | Response | `04` "Signing key compromise" |
-| Status | (a)(b)(c)(d) **Mitigated**. For (c), two concurrent uses of one refresh token commit one successor; the other gets 409 and keeps its family (`P1-19`, `session-account.test.ts`). (e) **Accepted** — a live access token survives suspension for at most 15 minutes, by decision recorded in `packages/core/src/platform/tenant-admin.ts`. (f) **Mitigated** — 2026-10-22 (`PS-08`): HS256 is removed from code; a token signed with `JWT_SECRET` or the derived admin secret is refused even while the variable is set (`jwt-signing.test.ts`) |
+| Status | (a)(b)(c)(d) **Mitigated**. For (c), two concurrent uses of one refresh token commit one successor; the other gets 409 and keeps its family (`P1-19`, `session-account.test.ts`). A stolen token replayed within 10 seconds is refused but does not revoke the family: **Accepted** (`P1-21`, ADR-041). (e) **Accepted** — a live access token survives suspension for at most 15 minutes, by decision recorded in `packages/core/src/platform/tenant-admin.ts`. (f) **Mitigated** — 2026-10-22 (`PS-08`): HS256 is removed from code; a token signed with `JWT_SECRET` or the derived admin secret is refused even while the variable is set (`jwt-signing.test.ts`) |
 
 ## 4. Client Address Spoofing Through `X-Forwarded-For`
 

@@ -54,8 +54,14 @@ export { ApiError } from './messages.ts';
 
 export async function refreshSession(request = fetch): Promise<Response> {
   const rotate = () => request('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' });
-  const response = await rotate();
-  return response.status === 409 ? rotate() : response;
+  let response = await rotate();
+  // Another tab won the rotation, and its cookie may still be on the way here.
+  for (const delay of [200, 600, 1500]) {
+    if (response.status !== 409) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response = await rotate();
+  }
+  return response;
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {

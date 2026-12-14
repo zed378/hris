@@ -432,6 +432,8 @@ All of it is fetched by the gateway from `iam-service` and `tenant-service`, cac
 
 ### 3.5 Refresh Tokens with Rotation & Theft Detection
 
+P1-19 returns `409 CONFLICT` to the losing concurrent request. A replay within ten seconds of the rotation gets the same answer and leaves the session alone (ADR-041); a later one revokes the family. The browser retries a conflict up to three times with its current cookie. The example below predates both and illustrates the original design.
+
 ```typescript
 // services/auth-service/src/application/refresh.usecase.ts
 async refresh(rawToken: string, ip: string): Promise<TokenPair> {

@@ -48,4 +48,15 @@ it('FR2 returns conflict without replacing the winning cookie', async () => {
   const conflict = responses.find(r => r.status === 409)!;
   expect(conflict.headers.has('set-cookie')).toBe(false);
   expect(await conflict.json()).toMatchObject({ error: { code: 'CONFLICT' } });
+
+  // P1-21: a replay just after the rotation is refused; a later one ends the session.
+  const replay = await rotate();
+  expect(replay.status).toBe(409);
+  expect(replay.headers.has('set-cookie')).toBe(false);
+  expect(await db.refreshToken.count({ where: { tenantId, revokedAt: null } })).toBe(2);
+  await db.refreshToken.updateMany({ where: { tenantId }, data: { createdAt: new Date(Date.now() - 11_000) } });
+  const late = await rotate();
+  expect(late.status).toBe(401);
+  expect(await late.json()).toMatchObject({ error: { code: 'TOKEN_REUSE_DETECTED' } });
+  expect(await db.refreshToken.count({ where: { tenantId, revokedAt: null } })).toBe(0);
 });

@@ -3,7 +3,7 @@
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
 **Last updated**: 2026-12-15 — `P1-19`, `P1-20`, `P2-11`, `P3-20`, `P4-14`, `P5-21`, `P6-25` DONE from the security audit; `P0-15` added; `P0-09` passed its first hosted run, branch protection pending
-**Overall**: 101 / 160 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 24 since
+**Overall**: 102 / 161 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 25 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -42,7 +42,7 @@ In order. Each is unblocked today.
 | Phase | Tasks | Done | Status |
 |---|---|---|---|
 | [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 15 | 6 | **Open** — spikes, discovery, CI, staging never done |
-| [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 20 | 17 | Delivered; CI gates local only; no error tracking or uptime check |
+| [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 21 | 18 | Delivered; CI gates local only; no error tracking or uptime check |
 | [2 — Employees](./PHASE-2-EMPLOYEES.md) | 11 | 9 | Delivered; **Gate A untested**; unmask audit missing |
 | [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 20 | 15 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
 | [4 — Leave](./PHASE-4-LEAVE.md) | 14 | 12 | Delivered; control tests missing |
@@ -98,6 +98,7 @@ In order. Each is unblocked today.
 | P1-18 | Make Phase 1 CI gates real | S | P1 | TODO | — (branch protection is an operator action in GitHub settings, not code) |
 | P1-19 | Refresh rotation race, superuser recheck | M | P0 | DONE | — |
 | P1-20 | Push subscription ownership and endpoints | S | P0 | DONE | — |
+| P1-21 | Grace window after a refresh rotation | S | P1 | DONE | — |
 
 ## Phase 2 — Employees
 

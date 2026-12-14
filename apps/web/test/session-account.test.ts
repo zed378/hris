@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deliverNotification, setEmailTransport } from '@hrms/core/notification';
 import { POST as invite } from '../src/app/api/users/from-employees/route.ts';
 import { POST as forgot } from '../src/app/api/auth/password/forgot/route.ts';
@@ -11,8 +11,8 @@ import { GET as audit } from '../src/app/api/audit/route.ts';
 import { GET as attendance } from '../src/app/api/attendance/me/route.ts';
 import { disconnectRedis, resetAccessCache } from '@hrms/cache';
 import { disconnectAll } from '@hrms/db';
+import { POST as logout } from '../src/app/api/auth/logout/route.ts';
 import { POST as refresh } from '../src/app/api/auth/refresh/route.ts';
-import { refreshSession } from '../src/lib/session.tsx';
 import { issueAccessToken, signJwt } from '@hrms/core/auth';
 import { POST as create } from '../src/app/api/employees/route.ts';
 import { PATCH as update } from '../src/app/api/employees/[id]/route.ts';
@@ -200,16 +200,6 @@ afterAll(async () => {
   await disconnectRedis();
 });
 
-it('FR2 retries a conflict only once', async () => {
-  let calls = 0;
-  const response = await refreshSession(async () => {
-    calls++;
-    return new Response(null, { status: 409 });
-  });
-  expect(response.status).toBe(409);
-  expect(calls).toBe(2);
-});
-
 it('FR3 refuses a session whose superuser no longer exists', async () => {
   const token = await signJwt({ email }, { subject: randomUUID(), audience: 'hrms-admin', realm: 'admin', ttlSeconds: 60 });
   const response = await detail(new Request(`http://localhost/admin/api/tenants/detail?tenantId=${tenantId}`, {
@@ -250,6 +240,65 @@ it('FR1 commits one successor and keeps the winning session active', async () =>
   const where = { tenantId, familyId };
   expect(await db.refreshToken.count({ where })).toBe(2);
   expect(await db.refreshToken.count({ where: { ...where, revokedAt: null } })).toBe(2);
+  await db.refreshToken.updateMany({ where, data: { createdAt: new Date(Date.now() - 11_000) } });
   expect((await rotate()).status).toBe(401);
   expect(await db.refreshToken.count({ where: { ...where, revokedAt: null } })).toBe(0);
+});
+
+describe('P1-21 a replay after rotation', () => {
+  const callWith = (handler: typeof refresh, cookie: string) =>
+    handler(new Request('http://localhost/api/auth/refresh', { method: 'POST', headers: { cookie } }));
+
+  async function rotated() {
+    const familyId = randomUUID();
+    const raw = `hrms_rt=${randomUUID()}`;
+    const tokenHash = createHash('sha256').update(raw.slice(8)).digest('hex');
+    await db.refreshToken.create({ data: { tenantId, userId, tokenHash, familyId, expiresAt: new Date(Date.now() + 60000) } });
+    const won = await callWith(refresh, raw);
+    expect(won.status).toBe(200);
+    return { familyId, raw, winner: won.headers.get('set-cookie')!.split(';')[0]! };
+  }
+  const audits = (familyId: string, action: string) =>
+    db.auditLog.count({ where: { tenantId, entityId: familyId, action } });
+  const live = (familyId: string) => db.refreshToken.count({ where: { tenantId, familyId, revokedAt: null } });
+  const age = (familyId: string, ms: number) =>
+    db.refreshToken.updateMany({ where: { tenantId, familyId }, data: { createdAt: new Date(Date.now() - ms) } });
+
+  it('is refused within ten seconds without ending the session', async () => {
+    const { familyId, raw, winner } = await rotated();
+    for (let i = 0; i < 2; i += 1) {
+      const replay = await callWith(refresh, raw);
+      expect(replay.status).toBe(409);
+      expect(replay.headers.has('set-cookie')).toBe(false);
+      const body = await replay.json();
+      expect(body).toMatchObject({ error: { code: 'CONFLICT' } });
+      expect(body).not.toHaveProperty('accessToken');
+    }
+    expect(await db.refreshToken.count({ where: { tenantId, familyId } })).toBe(2);
+    expect(await live(familyId)).toBe(2);
+    expect(await audits(familyId, 'auth.token.replay_refused')).toBe(2);
+    expect(await audits(familyId, 'auth.token.reuse_detected')).toBe(0);
+    expect((await callWith(refresh, winner)).status).toBe(200);
+  });
+
+  it('revokes the family after ten seconds, even when it was replayed before', async () => {
+    const { familyId, raw, winner } = await rotated();
+    expect((await callWith(refresh, raw)).status).toBe(409);
+    await age(familyId, 11_000);
+    const late = await callWith(refresh, raw);
+    expect(late.status).toBe(401);
+    expect(await late.json()).toMatchObject({ error: { code: 'TOKEN_REUSE_DETECTED' } });
+    expect(await live(familyId)).toBe(0);
+    expect(await audits(familyId, 'auth.token.reuse_detected')).toBe(1);
+    expect((await callWith(refresh, winner)).status).toBe(401);
+  });
+
+  it('is an ended session, not a conflict, after logout', async () => {
+    const { familyId, raw, winner } = await rotated();
+    expect((await callWith(logout, winner)).status).toBe(204);
+    const replay = await callWith(refresh, raw);
+    expect(replay.status).toBe(401);
+    expect(await replay.json()).toMatchObject({ error: { code: 'TOKEN_EXPIRED' } });
+    expect(await live(familyId)).toBe(0);
+  });
 });

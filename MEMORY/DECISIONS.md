@@ -807,6 +807,26 @@ Numbers are sequential and permanent. A superseded ADR stays, with its status up
 
 ---
 
+## ADR-041 — Refresh conflicts after rotation
+
+| | |
+|---|---|
+| **Date** | 2026-12-15 |
+| **Status** | Accepted |
+| **Task** | P1-21 |
+| **Deciders** | Owner |
+| **Reconstructed** | No |
+
+**Context** — A browser check reported a sign-out when a second request arrived 200 ms after rotation. P1-19 covers simultaneous requests.
+
+**Decision** — The owner approved a fixed ten-second conflict window for live sessions. A conflict grants no credentials and leaves cookies untouched. Its audit action is `auth.token.replay_refused`. The browser retries up to three times within 2.3 seconds. Duplicate requests cannot extend the window. Session termination takes precedence. Later reuse retains family revocation and audit logging.
+
+**Accepted risk** — A stolen token presented again within the window is refused, but the session remains active. Operators need a searchable trace without credentials or personal data.
+
+**Alternatives considered** — Immediate revocation preserves the reported sign-out. Browser coordination alone cannot cover every overlapping request. Returning credentials on a conflict would violate single use.
+
+---
+
 ## Decisions Pending
 
 Each moves into the log when decided. The open question holds the detail and a recommendation. Answered on 2026-09-14: `OQ-01` → ADR-030, `OQ-11` → ADR-031, `OQ-03` → ADR-032 (making `OQ-04` and `OQ-10` unnecessary), `OQ-05` → ADR-033, `OQ-15` → ADR-034.
