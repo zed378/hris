@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Komponen gaji (docs/PLAN/12 F5).
@@ -58,7 +58,7 @@ const FIELD =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
 
 export default function PayrollComponentsPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('payroll');
 
   const [components, setComponents] = useState<Component[]>([]);
   const [variables, setVariables] = useState<string[]>([]);
@@ -159,7 +159,7 @@ export default function PayrollComponentsPage() {
   }, [api, form, load]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Komponen Gaji</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Kontrak kerja yang akan berakhir (dokumen 08, A5).
@@ -30,7 +30,7 @@ interface Summary {
 }
 
 export default function ContractsPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('employee');
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +48,7 @@ export default function ContractsPage() {
   }, [api]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-xl font-semibold">Kontrak Kerja</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
         Kontrak yang berakhir dalam 90 hari ke depan, dan yang sudah lewat.

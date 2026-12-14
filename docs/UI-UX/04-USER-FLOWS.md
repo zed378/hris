@@ -137,7 +137,7 @@ any page
         └─ token stale → silent refresh + retry → then one of the above
 ```
 
-**Today no page renders a designed state for an API `402` or `403`**; the refusal appears as the page's generic error line. `/modules/[code]` is built but unlinked. `11-EMPTY-LOADING-ERROR-STATES.md` defines the target.
+For `402`, the page links to `/modules/[code]` and explains how to activate the module. For `403`, it links home. See `11-EMPTY-LOADING-ERROR-STATES.md` §5.
 
 ## Flow 10: Accept an Invitation
 

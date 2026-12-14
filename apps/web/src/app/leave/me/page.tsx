@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { subscribeToPush, type PushOutcome } from '@/lib/push.ts';
 
 /**
@@ -76,7 +76,7 @@ function today(): string {
 }
 
 export default function MyLeavePage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('leave');
 
   const [balances, setBalances] = useState<Balance[]>([]);
   const [types, setTypes] = useState<LeaveType[]>([]);
@@ -271,7 +271,7 @@ export default function MyLeavePage() {
     (!selectedType?.requiresAttachment || form.attachmentKey.trim() !== '');
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Cuti Saya</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

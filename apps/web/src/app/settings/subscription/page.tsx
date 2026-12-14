@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile } from '@/lib/download.ts';
 
 /**
@@ -43,7 +43,7 @@ interface Subscription {
 }
 
 export default function SubscriptionPage() {
-  const { api, refresh } = useSession();
+  const { api, refresh, refusal } = usePageSession('core');
   const [data, setData] = useState<Subscription | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -111,7 +111,7 @@ export default function SubscriptionPage() {
 
   if (!data) {
     return (
-      <AppShell>
+      <AppShell refusal={refusal}>
         <p className="text-sm text-slate-400">Memuat…</p>
       </AppShell>
     );
@@ -120,7 +120,7 @@ export default function SubscriptionPage() {
   const { tenant, modules } = data;
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Langganan &amp; Modul</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

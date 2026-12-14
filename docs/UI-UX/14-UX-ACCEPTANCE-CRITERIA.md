@@ -55,7 +55,7 @@ Checked before Gate A pilots (`../PLAN/21-ACCEPTANCE-CRITERIA.md` §2).
 | # | Criterion | State on 2026-09-13 |
 |---|---|---|
 | R1 | Mobile navigation exists (`09` §3) | **Met** in Chromium (`PF-02`); device and WebKit check pending (`P3-15`) |
-| R2 | Refused state renders on every page (`11` §5) | **Not met** |
+| R2 | Refused state renders on every page (`11` §5) | PF-04 implemented. Both statuses checked on three attendance pages at 360 px. |
 | R3 | Lighthouse mobile: Performance ≥ 90, PWA 100, Accessibility ≥ 90 | **Not run** |
 | R4 | Accessibility gaps A-1 to A-7 closed (`10` §3) | **Not met** |
 | R5 | First-run setup guidance on the empty home dashboard (`11` §3) | **Not met** |

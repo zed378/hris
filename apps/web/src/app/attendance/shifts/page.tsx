@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Shift dan jadwal kerja (dokumen 10 §5).
@@ -91,7 +91,7 @@ const POLA = [
 ] as const;
 
 export default function ShiftsPage() {
-  const { api } = useSession();
+  const { api, refusal, rawApi } = usePageSession('attendance');
 
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -124,12 +124,12 @@ export default function ShiftsPage() {
     setLoading(true);
     const [shiftRes, empRes] = await Promise.all([
       api('/api/attendance/shifts'),
-      api('/api/employees?limit=500&status=ACTIVE'),
+      rawApi('/api/employees?limit=500&status=ACTIVE'),
     ]);
     if (shiftRes.ok) setShifts(((await shiftRes.json()) as { shifts: Shift[] }).shifts);
     if (empRes.ok) setEmployees(((await empRes.json()) as { employees: Employee[] }).employees);
     setLoading(false);
-  }, [api]);
+  }, [api, rawApi]);
 
   const loadPolicy = useCallback(async () => {
     const response = await api('/api/attendance/policy');
@@ -256,7 +256,7 @@ export default function ShiftsPage() {
   }, [api, selected, from, to, shiftId, dayOffs, overwrite]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-2xl font-semibold">Shift &amp; Jadwal</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
         Jadwal menentukan hari mana yang terhitung hari kerja — bagi presensi

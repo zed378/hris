@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { compressImage, openCamera } from '@/lib/capture-photo.ts';
 import {
   enqueuePunch,
@@ -47,7 +47,7 @@ interface PunchOutcome {
 }
 
 export default function PunchPage() {
-  const { api, bootstrap } = useSession();
+  const { api, refusal, bootstrap } = usePageSession('attendance');
 
   const [geo, setGeo] = useState<GeoState>({
     status: 'idle',
@@ -299,7 +299,7 @@ export default function PunchPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <div className="mx-auto max-w-md">
         <h1 className="text-xl font-semibold">Presensi</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

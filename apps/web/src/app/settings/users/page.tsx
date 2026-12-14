@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Pengguna dan hak aksesnya (docs/PLAN/05 §4).
@@ -57,7 +57,7 @@ const FIELD =
   'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
 
 export default function UsersPage() {
-  const { api, can } = useSession();
+  const { api, rawApi, can, refusal } = usePageSession('iam');
   const canInvite = can('iam.user.create');
   const canGrant = can('iam.grant.manage');
 
@@ -80,7 +80,7 @@ export default function UsersPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [userRes, roleRes] = await Promise.all([api('/api/users'), api('/api/roles')]);
+    const [userRes, roleRes] = await Promise.all([api('/api/users'), rawApi('/api/roles')]);
     if (userRes.ok) setUsers(((await userRes.json()) as { users: UserRow[] }).users);
     if (roleRes.ok) {
       const json = (await roleRes.json()) as { roles: Role[]; catalog: PermissionRow[] };
@@ -89,7 +89,7 @@ export default function UsersPage() {
       setInvite((f) => (f.roleCode ? f : { ...f, roleCode: json.roles[0]?.code ?? '' }));
     }
     setLoading(false);
-  }, [api]);
+  }, [api, rawApi]);
 
   useEffect(() => {
     void load();
@@ -204,7 +204,7 @@ export default function UsersPage() {
   }, [api, grant, grantFor]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-2xl font-semibold">Pengguna</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
         Setiap orang yang masuk ke sistem ini punya satu akun dan satu atau lebih

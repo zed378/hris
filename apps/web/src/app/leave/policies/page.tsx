@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Kebijakan cuti — jenis, kuota, dan penyesuaian saldo (docs/PLAN/12 F4).
@@ -69,7 +69,7 @@ const FIELD =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
 
 export default function LeavePoliciesPage() {
-  const { api, can } = useSession();
+  const { api, refusal, rawApi, can } = usePageSession('leave');
   const canManageBalance = can('leave.balance.manage');
 
   const [types, setTypes] = useState<LeaveType[]>([]);
@@ -87,7 +87,7 @@ export default function LeavePoliciesPage() {
     void (async () => {
       const [typeRes, empRes] = await Promise.all([
         api('/api/leave/types'),
-        api('/api/employees?limit=500'),
+        rawApi('/api/employees?limit=500'),
       ]);
       if (typeRes.ok) {
         const json = (await typeRes.json()) as { types: LeaveType[] };
@@ -99,7 +99,7 @@ export default function LeavePoliciesPage() {
         setEmployees(json.employees ?? []);
       }
     })();
-  }, [api]);
+  }, [api, rawApi]);
 
   const loadBalances = useCallback(async () => {
     if (!employeeId) {
@@ -171,7 +171,7 @@ export default function LeavePoliciesPage() {
   }, [api, employeeId, form, loadBalances]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Kebijakan Cuti</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

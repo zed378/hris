@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile, type DownloadOutcome } from '@/lib/download.ts';
 
 /**
@@ -39,7 +39,7 @@ interface Balance {
 }
 
 export default function ApprovalsPage() {
-  const { api } = useSession();
+  const { api, refusal, rawApi } = usePageSession('leave');
 
   const [unduhan, setUnduhan] = useState<DownloadOutcome | null>(null);
   const [unduhBusy, setUnduhBusy] = useState(false);
@@ -71,7 +71,7 @@ export default function ApprovalsPage() {
     const json = (await response.json()) as { requests: Request[] };
     setRequests(json.requests);
 
-    const employeeRes = await api('/api/employees?limit=500');
+    const employeeRes = await rawApi('/api/employees?limit=500');
     if (employeeRes.ok) {
       const employees = (await employeeRes.json()) as {
         employees?: Array<{ id: string; employeeNumber: string; fullName: string }>;
@@ -88,7 +88,7 @@ export default function ApprovalsPage() {
     const unik = [...new Set(json.requests.map((r) => r.employeeId))];
     const pasangan = await Promise.all(
       unik.map(async (id) => {
-        const res = await api(`/api/leave/balances?employeeId=${id}`);
+        const res = await rawApi(`/api/leave/balances?employeeId=${id}`);
         if (!res.ok) return [id, [] as Balance[]] as const;
         const data = (await res.json()) as { balances: Balance[] };
         return [id, data.balances] as const;
@@ -96,7 +96,7 @@ export default function ApprovalsPage() {
     );
     setBalances(new Map(pasangan));
     setLoading(false);
-  }, [api]);
+  }, [api, rawApi]);
 
   useEffect(() => {
     void load();
@@ -134,7 +134,7 @@ export default function ApprovalsPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Persetujuan Cuti</h1>

@@ -12,7 +12,7 @@ Every page fetches its data client-side through `api()` (`07-PAGE-INVENTORY.md`)
 | **Empty** | Response succeeded, nothing to show | A bordered card with one sentence on 12 pages ("Belum ada pengajuan cuti", "Belum ada lokasi kerja") |
 | **Content** | Data present | — |
 | **Error** | Network failure, `4xx`/`5xx` | A red line with `ApiError.message` |
-| **Refused** | `402 MODULE_NOT_SUBSCRIBED` or `403 PERMISSION_DENIED` | **Not distinguished from Error on any page** |
+| **Refused** | `402 MODULE_NOT_SUBSCRIBED` or `403 PERMISSION_DENIED` | `RefusedState` inside the tenant shell |
 | **Offline** | The device has no connection | Designed on `/attendance/punch` only |
 
 ## 2. Loading
@@ -67,7 +67,7 @@ The user reached something they cannot use — usually by a bookmark, an old lin
 | `403 PERMISSION_DENIED` | "Anda tidak memiliki akses ke halaman ini" | Link home. Never list the missing permission code |
 | `401 TOKEN_STALE` after refresh still failing | — | Handled by `api()`: session ends, `/login` |
 
-Implementation target: `api()` already throws `ApiError` with `status` and `code`. A shared `RefusedState` rendered by pages for `status === 402 || status === 403` covers every page at once. **Not built** — `TASKS/`.
+`usePageSession` reads the status from the returned `Response`. `AppShell` replaces the page content with `RefusedState` for refused loads. Optional requests such as dashboard trends use `rawApi` so a missing permission only hides that section. The subscription link follows the API's `core.settings.manage` permission.
 
 ## 6. Offline
 

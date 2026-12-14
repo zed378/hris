@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Struktur gaji per karyawan (docs/PLAN/12 F5, prinsip P13).
@@ -49,7 +49,7 @@ const rupiah = (value: number | null): string =>
   value === null ? '—' : new Intl.NumberFormat('id-ID').format(value);
 
 export default function SalaryStructuresPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('payroll');
   const canManage = can('payroll.salary.manage');
 
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -138,7 +138,7 @@ export default function SalaryStructuresPage() {
   }, [api, employeeId, form, load]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Struktur Gaji</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

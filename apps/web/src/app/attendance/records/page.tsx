@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile, type DownloadOutcome } from '@/lib/download.ts';
 
 /**
@@ -109,7 +109,7 @@ interface MonthlyReport {
 }
 
 export default function RecordsPage() {
-  const { api } = useSession();
+  const { api, refusal, rawApi } = usePageSession('attendance');
 
   const [rekap, setRekap] = useState<MonthlyReport | null>(null);
   const [rekapPeriode, setRekapPeriode] = useState(() => {
@@ -182,12 +182,12 @@ export default function RecordsPage() {
 
   useEffect(() => {
     void (async () => {
-      const response = await api('/api/employees?limit=500&status=ACTIVE');
+      const response = await rawApi('/api/employees?limit=500&status=ACTIVE');
       if (!response.ok) return;
       const json = (await response.json()) as { employees?: EmployeeOption[] };
       setEmployees(json.employees ?? []);
     })();
-  }, [api]);
+  }, [rawApi]);
 
   const submitManual = useCallback(async () => {
     setBusy(true);
@@ -239,7 +239,7 @@ export default function RecordsPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Rekap Kehadiran</h1>

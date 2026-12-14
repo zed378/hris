@@ -66,7 +66,7 @@ No illustrations, no animation that delays a task, no dashboard widgets that exi
 | Principle | State |
 |---|---|
 | 1. Honest | Largely met: offline status, flag reasons, `null`-not-zero, polling fallback notice |
-| 2. Hide and refuse | Refusal met everywhere; **no page renders a designed state for an API `402` or `403`** — the refusal shows as the page's generic error line. A locked-module page (`/modules/[code]`) exists, but nothing in the app links to it |
+| 2. Hide and refuse | Tenant pages show module details for `402` and a way home for `403`. The module name links to `/modules/[code]` through the details link. |
 | 3. Excel habits | Met: grid, import with per-row errors, export |
 | 4. Evidence as claim | Met in the review queue and my-attendance |
 | 5. Privacy visible | Met: consent page, no coordinates on the live dashboard |

@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Dasbor presensi langsung (docs/PLAN/12 §3, docs/PLAN/04 F3: dasbor diperbarui < 2 detik).
@@ -52,7 +52,7 @@ const POLL_MS = 20_000;
 const MAX_ROWS = 60;
 
 export default function LivePage() {
-  const { api } = useSession();
+  const { api, refusal, rawApi } = usePageSession('attendance');
 
   const [punches, setPunches] = useState<LivePunch[]>([]);
   const [names, setNames] = useState<Map<string, EmployeeName>>(new Map());
@@ -94,24 +94,22 @@ export default function LivePage() {
   }, [api]);
 
   /** Melengkapi nama untuk karyawan yang belum dikenal di layar. */
-  const resolveNames = useCallback(
-    async (ids: string[]) => {
-      const missing = ids.filter((id) => !names.has(id));
-      if (missing.length === 0) return;
+  const resolveNames = useEffectEvent(async (ids: string[]) => {
+    const missing = ids.filter((id) => !names.has(id));
+    if (missing.length === 0) return;
 
-      const response = await api('/api/employees?limit=500');
-      if (!response.ok || !mounted.current) return;
-      const json = (await response.json()) as { employees?: EmployeeName[] };
-      setNames((current) => {
-        const next = new Map(current);
-        for (const employee of json.employees ?? []) next.set(employee.id, employee);
-        return next;
-      });
-    },
-    [api, names],
-  );
+    const response = await rawApi('/api/employees?limit=500');
+    if (!response.ok || !mounted.current) return;
+    const json = (await response.json()) as { employees?: EmployeeName[] };
+    setNames((current) => {
+      const next = new Map(current);
+      for (const employee of json.employees ?? []) next.set(employee.id, employee);
+      return next;
+    });
+  });
 
   useEffect(() => {
+    if (refusal) return;
     mounted.current = true;
     void loadSnapshot();
 
@@ -120,7 +118,7 @@ export default function LivePage() {
     let poll: ReturnType<typeof setInterval> | undefined;
 
     const fallbackToPolling = (): void => {
-      if (!mounted.current || poll) return;
+      if (controller.signal.aborted || poll) return;
       setConnection('berkala');
       poll = setInterval(() => void loadSnapshot(), POLL_MS);
     };
@@ -131,6 +129,7 @@ export default function LivePage() {
         headers: { accept: 'text/event-stream' },
       }).catch(() => null);
 
+      if (response?.status === 402 || response?.status === 403) return;
       if (!response?.ok || !response.body) {
         fallbackToPolling();
         return;
@@ -182,7 +181,7 @@ export default function LivePage() {
       controller.abort();
       if (poll) clearInterval(poll);
     };
-  }, [api, loadSnapshot, merge, resolveNames]);
+  }, [api, loadSnapshot, merge, refusal]);
 
   const tone: Record<Connection, string> = {
     menyambung: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
@@ -191,7 +190,7 @@ export default function LivePage() {
   };
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Dasbor Presensi Langsung</h1>

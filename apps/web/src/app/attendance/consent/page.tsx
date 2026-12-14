@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Layar persetujuan pemrosesan data presensi (dokumen 10 §8.2 PR2).
@@ -75,7 +75,7 @@ const TEKS: Record<
 };
 
 export default function ConsentPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('attendance');
   const [consents, setConsents] = useState<ConsentState[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<ConsentType | null>(null);
@@ -119,7 +119,7 @@ export default function ConsentPage() {
   const pending = consents.filter((consent) => !consent.decided);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Persetujuan Data Presensi</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

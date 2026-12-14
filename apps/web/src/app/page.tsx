@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell.tsx';
 import { TrendChart } from '@/components/trend-chart.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Beranda — dasbor tiga cakupan (dokumen 07 §5, docs/PLAN/12 F6).
@@ -116,7 +116,7 @@ function Kartu({
 }
 
 export default function HomePage() {
-  const { bootstrap, api } = useSession();
+  const { bootstrap, api, rawApi, refusal } = usePageSession('core');
   const [data, setData] = useState<Dashboard | null>(null);
   const [trends, setTrends] = useState<Trends | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,10 +139,10 @@ export default function HomePage() {
    */
   useEffect(() => {
     void (async () => {
-      const response = await api('/api/dashboard/trends?months=6');
+      const response = await rawApi('/api/dashboard/trends?months=6');
       if (response.ok) setTrends((await response.json()) as Trends);
     })();
-  }, [api]);
+  }, [rawApi]);
 
   const own = data?.own;
   const tenant = data?.tenant;
@@ -156,7 +156,7 @@ export default function HomePage() {
   const rasioTinggi = (tenant?.flaggedRatio ?? 0) > 0.12;
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-6">
         <h1 className="text-xl font-semibold">
           Selamat datang, {bootstrap?.user.fullName?.split(' ')[0]}

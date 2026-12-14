@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Slip gaji saya (docs/PLAN/12 F5).
@@ -63,7 +63,7 @@ const LABEL_POTRET: Record<string, string> = {
 };
 
 export default function MyPayslipsPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('payroll');
   const [payslips, setPayslips] = useState<PayslipSummary[]>([]);
   const [detail, setDetail] = useState<PayslipDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,7 +93,7 @@ export default function MyPayslipsPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Slip Gaji Saya</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

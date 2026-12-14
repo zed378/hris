@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Antrean tinjauan presensi bertanda (dokumen 10 §7).
@@ -38,7 +38,7 @@ interface Stats {
 }
 
 export default function ReviewPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('attendance');
   const [punches, setPunches] = useState<FlaggedPunch[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -85,7 +85,7 @@ export default function ReviewPage() {
   const ratioTooHigh = (stats?.flaggedRatio ?? 0) > 0.12;
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Tinjauan Presensi</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

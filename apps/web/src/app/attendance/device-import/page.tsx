@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Impor ketukan dari mesin absensi (dokumen 10 §5).
@@ -47,7 +47,7 @@ function tanggal(iso: string): string {
 }
 
 export default function DeviceImportPage() {
-  const { api } = useSession();
+  const { api, refusal, capture } = usePageSession('attendance');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -67,6 +67,10 @@ export default function DeviceImportPage() {
       body.set('commit', String(commit));
 
       const response = await api('/api/attendance/device-import', { method: 'POST', body });
+      if (capture(response)) {
+        setBusy(false);
+        return;
+      }
       const json = (await response.json().catch(() => null)) as
         | (ImportResult & { error?: { message?: string } })
         | null;
@@ -79,7 +83,7 @@ export default function DeviceImportPage() {
       }
       setBusy(false);
     },
-    [api, file],
+    [api, capture, file],
   );
 
   const reset = useCallback(() => {
@@ -93,7 +97,7 @@ export default function DeviceImportPage() {
   const shown = done ?? preview;
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Impor Mesin Absensi</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

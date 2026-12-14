@@ -76,8 +76,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionState['status']>('loading');
   const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
 
-  /** Exchanges the refresh cookie for a fresh access token. */
-  const renew = useCallback(async (): Promise<boolean> => {
+  const pendingRenewal = useRef<Promise<boolean> | null>(null);
+  const exchange = useCallback(async (): Promise<boolean> => {
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'same-origin',
@@ -90,6 +90,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     accessToken.current = body.accessToken;
     return true;
   }, []);
+
+  // Startup and concurrent 401s must share the same rotating refresh cookie.
+  const renew = useCallback(() => {
+    pendingRenewal.current ??= exchange().finally(() => {
+      pendingRenewal.current = null;
+    });
+    return pendingRenewal.current;
+  }, [exchange]);
 
   const loadBootstrap = useCallback(async (): Promise<boolean> => {
     const response = await fetch('/api/me/bootstrap', {
@@ -130,6 +138,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           },
         });
 
+      if (!accessToken.current) await renew();
       let response = await call();
       if (response.status === 401 && (await renew())) {
         response = await call();
@@ -148,7 +157,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const ok = (await renew()) && (await loadBootstrap());
+      const ok = (await renew()) && !cancelled && (await loadBootstrap());
       if (!cancelled) setStatus(ok ? 'authenticated' : 'anonymous');
     })();
     return () => {

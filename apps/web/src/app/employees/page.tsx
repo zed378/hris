@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile, type DownloadOutcome } from '@/lib/download.ts';
 
 interface EmployeeRow {
@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export default function EmployeesPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('employee');
   const [rows, setRows] = useState<EmployeeRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -78,7 +78,7 @@ export default function EmployeesPage() {
   const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Karyawan</h1>

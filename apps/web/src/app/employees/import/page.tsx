@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile } from '@/lib/download.ts';
 
 /**
@@ -55,7 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 export default function ImportPage() {
-  const { api } = useSession();
+  const { api, refusal, capture } = usePageSession('employee');
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -75,6 +75,7 @@ export default function ImportPage() {
       body.append('file', file);
 
       const response = await api('/api/employees/import', { method: 'POST', body });
+      if (capture(response)) return;
       const json = (await response.json().catch(() => null)) as
         | (Preview & { error?: { message: string } })
         | null;
@@ -87,7 +88,7 @@ export default function ImportPage() {
       }
       setBusy(false);
     },
-    [api],
+    [api, capture],
   );
 
   const commit = useCallback(async () => {
@@ -96,6 +97,7 @@ export default function ImportPage() {
     setError(null);
 
     const response = await api(`/api/employees/import/${preview.jobId}/commit`, { method: 'POST' });
+    if (capture(response)) return;
     const json = (await response.json().catch(() => null)) as
       | { committed: number; skipped: number; error?: { message: string } }
       | null;
@@ -106,7 +108,7 @@ export default function ImportPage() {
       setPreview(null);
     }
     setBusy(false);
-  }, [api, preview]);
+  }, [api, capture, preview]);
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -116,7 +118,7 @@ export default function ImportPage() {
   }
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <div className="mx-auto max-w-3xl">
         <header className="mb-6">
           <h1 className="text-xl font-semibold">Impor Karyawan dari Excel</h1>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { downloadFile, type DownloadOutcome } from '@/lib/download.ts';
 
 /**
@@ -64,7 +64,7 @@ const rupiah = (value: number): string =>
   new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
 
 export default function PayrollRunsPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('payroll');
   const [unduhan, setUnduhan] = useState<DownloadOutcome | null>(null);
   const [unduhBusy, setUnduhBusy] = useState(false);
 
@@ -190,7 +190,7 @@ export default function PayrollRunsPage() {
   }, [api, form, load]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Proses Penggajian</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

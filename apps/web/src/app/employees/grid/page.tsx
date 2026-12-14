@@ -11,7 +11,7 @@ import {
   type ColDef,
 } from 'ag-grid-community';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Grid karyawan ala Excel (docs/PLAN/12 F2, risiko R6).
@@ -61,7 +61,7 @@ const STATUSES = ['PROBATION', 'ACTIVE', 'RESIGNED', 'TERMINATED'];
 const PAGE_SIZE = 200;
 
 export default function EmployeeGridPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('employee');
   const canUnmask = can('employee.pii.unmask');
   const canEdit = can('employee.employee.update');
 
@@ -219,7 +219,7 @@ export default function EmployeeGridPage() {
   }, []);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Grid Karyawan</h1>

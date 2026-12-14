@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Kalender cuti tim (docs/PLAN/12 F4).
@@ -47,7 +47,7 @@ function isWeekend(iso: string): boolean {
 }
 
 export default function LeaveCalendarPage() {
-  const { api } = useSession();
+  const { api, refusal, rawApi } = usePageSession('leave');
 
   const now = new Date();
   const [year, setYear] = useState(now.getUTCFullYear());
@@ -75,7 +75,7 @@ export default function LeaveCalendarPage() {
       );
     }
 
-    const employeeRes = await api('/api/employees?limit=500');
+    const employeeRes = await rawApi('/api/employees?limit=500');
     if (employeeRes.ok) {
       const json = (await employeeRes.json()) as {
         employees?: Array<{ id: string; fullName: string; employeeNumber: string }>;
@@ -84,7 +84,7 @@ export default function LeaveCalendarPage() {
     }
 
     setLoading(false);
-  }, [api, days]);
+  }, [api, days, rawApi]);
 
   useEffect(() => {
     void load();
@@ -133,7 +133,7 @@ export default function LeaveCalendarPage() {
   const puncak = Math.max(0, ...perDay.values());
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Kalender Cuti</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

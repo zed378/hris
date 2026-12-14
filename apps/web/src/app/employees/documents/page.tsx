@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_KINDS } from '@hrms/contracts';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 import { openFile } from '@/lib/download.ts';
 
 /**
@@ -53,7 +53,7 @@ function ukuran(bytes: number): string {
 }
 
 export default function DocumentsPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('employee');
   const canManage = can('employee.document.manage');
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -141,7 +141,7 @@ export default function DocumentsPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Dokumen Karyawan</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

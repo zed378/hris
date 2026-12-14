@@ -30,7 +30,7 @@ In order. Each is unblocked today.
 | 6 | `PF-01` | Extract UI components | DONE — shared components verified against `docs/UI-UX/06`; no violations |
 | 7 | `PF-02` | Mobile navigation | Employees on phones are stranded (F6); release gate R1 |
 | 8 | `PF-20` | Indonesian message catalogue in the frontend | Decided 2026-09-14: users must not read the backend's English messages |
-| 9 | `PF-04` | Refused state for 402/403 | Release gate R2 |
+| 9 | `PF-04` | Refused state for 402/403 | DONE — six Chrome checks at 360 px |
 | 10 | `P6-24` | English backend messages with reasons | Decided 2026-09-14; `PF-20` needs the reason list |
 | 11 | `P4-08` | Tests for leave approval controls | Two fixed control failures have no regression test |
 | 12 | `P6-20` | Tests for lockout and login timing | Authentication controls without tests |
@@ -233,7 +233,7 @@ In order. Each is unblocked today.
 | PF-01 | Extract UI components | M | **P0** | DONE | — |
 | PF-02 | Mobile navigation | M | **P0** | DONE | PF-01 |
 | PF-03 | Tables that scroll | S | P1 | TODO | PF-01 |
-| PF-04 | Refused state for 402/403 | M | **P0** | TODO | PF-01 |
+| PF-04 | Refused state for 402/403 | M | **P0** | DONE | PF-01 |
 | PF-05 | Offline state beyond punch | S | P2 | TODO | PF-01 |
 | PF-06 | Focus, skip link, nav label | S | P1 | TODO | PF-01 |
 | PF-07 | Page titles and focus on navigation | S | P1 | TODO | — |

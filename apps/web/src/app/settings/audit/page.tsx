@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Jejak audit (P5).
@@ -35,7 +35,7 @@ const FIELD =
   'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
 
 export default function AuditPage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('core');
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export default function AuditPage() {
   }, [api, cursor, query]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-2xl font-semibold">Jejak Audit</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
         Setiap perubahan data meninggalkan baris di sini, beserta pelakunya dan

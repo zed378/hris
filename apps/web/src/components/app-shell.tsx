@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { MenuNode } from '@hrms/contracts';
 import { useSession } from '@/lib/session.tsx';
+import type { Refusal } from '@/lib/use-page-session.ts';
+import { RefusedState } from './refused-state.tsx';
 import { overflowItems } from '@/lib/mobile-menu.ts';
 import { MobileNav } from './mobile-nav.tsx';
 
@@ -19,7 +21,7 @@ import { MobileNav } from './mobile-nav.tsx';
  * Menu yang tidak dirender hanyalah kenyamanan. Setiap endpoint di baliknya
  * diperiksa ulang oleh gateway, dan bila keduanya berbeda, gateway yang benar (P9).
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, refusal }: { children: ReactNode; refusal?: Refusal | undefined }) {
   const { status, bootstrap, logout } = useSession();
   const router = useRouter();
   // Lifted here because two controls open the mobile drawer: the header "Menu"
@@ -105,7 +107,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Bottom padding below md so the fixed bar never covers the last row. */}
-        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6">
+          {refusal ? <RefusedState refusal={refusal} menu={menu} /> : children}
+        </main>
       </div>
 
       <MobileNav

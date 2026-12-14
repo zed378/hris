@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Presensi milik sendiri (dokumen 10 §8.2).
@@ -56,7 +56,7 @@ const PUNCH_LABEL: Record<string, string> = {
 };
 
 export default function MyAttendancePage() {
-  const { api } = useSession();
+  const { api, refusal } = usePageSession('attendance');
   const [punches, setPunches] = useState<Punch[]>([]);
   const [days, setDays] = useState<Day[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +74,7 @@ export default function MyAttendancePage() {
   }, [api]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-xl font-semibold">Presensi Saya</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">30 hari terakhir</p>
 

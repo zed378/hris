@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Work sites and their geofences (document 10 §3.2).
@@ -69,7 +69,7 @@ const EMPTY: Draft = {
 };
 
 export default function WorkSitesPage(): React.ReactElement {
-  const { api, can } = useSession();
+  const { api, refusal, can } = usePageSession('attendance');
   const manage = can('attendance.shift.manage');
 
   const [sites, setSites] = useState<Site[]>([]);
@@ -154,7 +154,7 @@ export default function WorkSitesPage(): React.ReactElement {
   );
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-2xl font-semibold">Lokasi Kerja</h1>
       <div className="mt-4 space-y-6">
         <p className="max-w-3xl text-sm text-slate-600 dark:text-slate-400">

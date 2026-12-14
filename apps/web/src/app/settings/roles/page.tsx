@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
-import { useSession } from '@/lib/session.tsx';
+import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
  * Peran dan izinnya (docs/PLAN/05 §3).
@@ -32,7 +32,7 @@ interface PermissionRow {
 }
 
 export default function RolesPage() {
-  const { api, can } = useSession();
+  const { api, can, refusal } = usePageSession('core');
   const canManage = can('iam.role.manage');
 
   const [roles, setRoles] = useState<Role[]>([]);
@@ -101,7 +101,7 @@ export default function RolesPage() {
   }, [api, draft, editing, load]);
 
   return (
-    <AppShell>
+    <AppShell refusal={refusal}>
       <h1 className="text-2xl font-semibold">Peran</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
         Hak akses diberikan lewat peran, bukan per orang. Pengecualian per orang

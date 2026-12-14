@@ -76,7 +76,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [verification](../MEMORY/records/2026-12-14-refused-pages.md) |
 | **Priority** | **P0** — release gate R2 |
 | **Depends on** | PF-01; uses the message catalogue from PF-20 |
 | **Blocked by** | — |
