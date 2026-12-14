@@ -9,7 +9,7 @@ because "the feature is there", whereas what decides release readiness is
 whether the feature is **proven to work on the real path**. What is recorded
 here therefore always comes with how it was proven.
 
-Last updated: 28 August 2026.
+Last updated: 14 December 2026.
 
 ---
 
@@ -162,7 +162,7 @@ passed a unit test.
 | A double run for the same period → exactly one | Two concurrent requests: 201 and 409 |
 | Recalculating a run does not duplicate payslips | Payslips stay at 3, not 6 |
 | Period-based salary structures are used correctly | The March run uses the 8 million salary, not the 10 million effective in July |
-| An employee cannot open someone else's payslip | 403; HR gets 200 |
+| Payslip ownership and tenant isolation | `apps/web/test/payslip-isolation.test.ts`: an employee receives only their own slip, a tenant B token cannot read tenant A, and `payroll.payslip.read.all` is limited by RLS to tenant A |
 | An unapproved payslip shows no figures | `released=false` until the run is approved |
 | **Disabling a module does not delete data** | 32 punches / 9 days / 3 shifts / 2 approvals — identical before, after, and after re-enabling. The Phase 6 DoD |
 | A disabled module refuses its API with 402, not 500 | `MODULE_NOT_SUBSCRIBED` on all of its endpoints |

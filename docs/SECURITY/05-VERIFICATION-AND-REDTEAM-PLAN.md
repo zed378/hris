@@ -15,7 +15,7 @@ Test tenants are created fresh with random identifiers and deleted afterwards (`
 | `02` § | Scenario | Automated verification | State | Manual exercise |
 |---|---|---|---|---|
 | 1 | Cross-tenant access | `tenant-isolation.test.ts`, `rls-coverage.test.ts`, `gateway.test.ts` (`TENANT_MISMATCH`) | **Exists** | Two tenants on a running stack; replay every list and `[id]` request from tenant A with tenant B's token |
-| 1(c) | Cross-object within a tenant | Per-route ownership tests — photo route only | **Gap**: no structural check that every `[id]` route verifies ownership | Replay every `[id]` route as a second employee of the same tenant |
+| 1(c) | Cross-object within a tenant | `apps/web/test/ownership-route-coverage.test.ts` enumerates dynamic `.own`/`.team` routes and drives each gateway refusal; `apps/web/test/payslip-isolation.test.ts` covers payslip ownership and tenant isolation | **Exists** | Replay every dynamic route as a second employee of the same tenant |
 | 2 | Authentication | None for lockout or equal timing; forgot-password `204` in `apps/auth/test/service.test.ts` | **Gap** | Scripted login attempts against a test tenant; confirm lockout and `retry-after` |
 | 3 | Tokens | `jwt-signing.test.ts` (`alg: none`, HS256 with public key), access version in `authorize.test.ts`, reuse detection | Exists | Present an admin token to `/api/*` and a tenant token to `/admin/api/*` |
 | **4** | **`X-Forwarded-For` spoofing** | **None** | **Gap — write first** | Send a spoofed header through the reference nginx and confirm which address reaches `recordPunch` and the rate limiter |
@@ -42,7 +42,7 @@ Test tenants are created fresh with random identifiers and deleted afterwards (`
 1. **`02` §4** — the only **Open** scenario with a High likelihood and a known fix. Test first, then the fix.
 2. **`02` §13** — security headers. Cheap, and they contain every future XSS.
 3. **`02` §8(e)** — audit unmasked PII reads in the list and detail views, as `12` Phase 2 DoD requires.
-4. **`02` §1(c)** — a structural test that every `[id]` route has an ownership check or an `all`-scoped permission.
+4. **`02` §1(c)** — completed by `ownership-route-coverage.test.ts`; keep the route enumeration and second-employee refusals current as dynamic routes are added.
 5. **`02` §18** — CI with `pnpm audit` and secret scanning (depends on CI existing at all).
 6. **`02` §5(a)** — a permission ceiling for role and grant administrators.
 7. **`02` §9(c)** — encrypt superuser TOTP secrets with the PII key ring.

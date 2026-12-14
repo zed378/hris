@@ -21,10 +21,10 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Scenario | (a) A user of tenant B substitutes an id belonging to tenant A. (b) A user sends `X-Tenant-ID` of tenant A with a tenant B token. (c) An employee substitutes a colleague's photo key or document id within the same tenant |
 | Impact | (a)(b) cross-tenant exposure — ends the product (R4). (c) colleague PII or evidence exposed |
 | Likelihood | Medium for (c) — a coding-discipline risk on every new endpoint. Low for (a)(b) given RLS |
-| Mitigation | (a) RLS `FORCE` with fail-closed context: tenant A's row does not exist inside tenant B's transaction, whatever the handler forgets. Composite `(tenant_id, employee_id)` FKs, because FKs are checked without RLS. (b) the header only confirms the token's `tid` → `403 TENANT_MISMATCH`. (c) **not covered by RLS** — each handler checks ownership: the photo route allows `attendance.review.handle` or the punch's own employee, else `403` |
+| Mitigation | (a) RLS `FORCE` with fail-closed context: tenant A's row does not exist inside tenant B's transaction, whatever the handler forgets. Composite `(tenant_id, employee_id)` FKs, because FKs are checked without RLS. (b) the header only confirms the token's `tid` → `403 TENANT_MISMATCH`. (c) **not covered by RLS** — document, photo, attachment, leave-cancellation, and payslip handlers check ownership or scope; dynamic `.own`/`.team` routes have gateway refusal coverage in `apps/web/test/ownership-route-coverage.test.ts`, and payslip isolation is covered in `apps/web/test/payslip-isolation.test.ts` |
 | Detection | `tenant-isolation.test.ts`, `rls-coverage.test.ts`, `gateway.test.ts`; `schema_drift_report()` daily for a table losing RLS |
 | Response | `../../ops/RUNBOOK.md` §3; `04-INCIDENT-RESPONSE-PLAYBOOKS.md` "Cross-tenant exposure" |
-| Status | (a)(b) **Mitigated**. (c) **Partial** — per-handler, with no structural test that every `[id]` route checks ownership |
+| Status | (a)(b) **Mitigated**. (c) **Mitigated for every currently registered dynamic `.own`/`.team` route** — the structural test requires a refusal case or a documented, one-line exception |
 
 ## 2. Authentication Attacks
 
