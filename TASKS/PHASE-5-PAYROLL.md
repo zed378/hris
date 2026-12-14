@@ -99,3 +99,15 @@ Each card below is `BLOCKED` by Gate C (`OQ-08`, `P0-08`, `P0-13`). Specs are re
 | P5-18 | PDF payslips distributed to ESS | same | M |
 | P5-19 | Bank export: BCA and Mandiri only | same | M |
 | P5-20 | Property tests: net pay never negative, lines sum to header, deterministic recalculation from a snapshot | same | M |
+
+### P5-21 — Payroll cancellation control
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-object-scope.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §5 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P3-20-object-scope-and-separation-of-duties.md) |
+| **Surface** | backend |
+
+**Goal** — a paid run stays paid, cancelling an approved run needs approval rights, and both decisions are audited.

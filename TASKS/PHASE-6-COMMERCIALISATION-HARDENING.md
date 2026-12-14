@@ -320,3 +320,14 @@
 
 **Abuse cases to test** — none new; the change must not add information to refusals that `docs/SECURITY/02` §12 deliberately withholds (login failures stay a single `INVALID_CREDENTIALS` with no reason).
 
+### P6-25 — Invitations, tokens in logs and deployment defaults
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-session-and-account-link.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §18 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P1-19-session-account-link-and-secrets.md) |
+| **Surface** | backend, ops |
+
+**Goal** — a malformed invitation invites nobody, no one-time link reaches a log, and Compose has no default password.

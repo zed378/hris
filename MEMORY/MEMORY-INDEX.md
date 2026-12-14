@@ -10,6 +10,8 @@ Add a line here when writing a record — an unindexed record is a record nobody
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-14 | P3-20 / P4-14 / P5-21 / P1-20 | [Object scope and separation of duties](./records/2026-12-14-object-scope.md) | Who may read colleagues' leave and schedules, own punches, payroll cancellation, push endpoints |
+| 2026-12-14 | P1-19 / P2-11 / P6-25 | [Session, account link and secrets](./records/2026-12-14-session-and-account-link.md) | Refresh race, employee email as identity, partial PII update, tokens in logs, Compose passwords |
 | 2026-12-14 | P0-09 | [CI workflow repair](./records/2026-12-14-p0-09-ci-workflow.md) | The first workflow never started a job; what was wrong and what only GitHub can prove |
 | 2026-12-14 | PF-06 / PF-07 | [Focus and page titles](./records/2026-12-14-pf-06-pf-07-accessibility.md) | Titles come from each page heading; screen reader check pending |
 | 2026-12-14 | P5-16 / P6-19 | [Payslip and dynamic ownership coverage](./records/2026-12-14-payslip-and-ownership-tests.md) | Real-handler payslip isolation and structural coverage of dynamic `.own`/`.team` routes. |

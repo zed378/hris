@@ -93,3 +93,15 @@
 | **Size** | M |
 
 **Goal** — a worker job that deletes the file and marks the row after the legally required period, in the same order photo retention already uses (file after row state, so no row points at a missing file unrecorded).
+
+### P2-11 — Employee email as identity, and partial PII updates
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-session-and-account-link.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §5, §8 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P1-19-session-account-link-and-secrets.md) |
+| **Surface** | backend |
+
+**Goal** — nobody but the owner attaches their own login to another record, and changing one PII field keeps the others.

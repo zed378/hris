@@ -10,6 +10,20 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-15 — Security fixes from the code audit
+
+**Access** ([record](./records/2026-12-14-object-scope.md))
+- Leave ledgers, team leave lists, schedules and office network ranges follow the caller's scope.
+- Nobody reviews or enters their own punch. A reused photo is dropped and scored.
+- A paid payroll run cannot be cancelled, and cancelling an approved run needs the approval permission. Both decisions are audited.
+- Push endpoints are limited to known push services and removed only by their owner.
+
+**Sessions and data** ([record](./records/2026-12-14-session-and-account-link.md))
+- Two concurrent refreshes yield one session successor. A deactivated superuser loses access at once.
+- An employee email is unique per tenant in the application, and only the owner can put their own address on a record.
+- Changing one of NIK, NPWP or bank account no longer erases the others.
+- Production no longer prints emails when no provider is set. Compose requires every database password and passes the email and push settings to the worker.
+
 ### 2026-12-14 — Vulnerable dependencies updated, CI seeds its database
 
 All 57 advisories from the first hosted audit are closed by updates within current major versions and one override. CI seeds the module catalogue that the auth tests need. [Record](./records/2026-12-14-p0-09-ci-workflow.md)

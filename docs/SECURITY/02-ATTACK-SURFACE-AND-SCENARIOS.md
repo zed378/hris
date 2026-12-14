@@ -56,7 +56,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | (a) the algorithm comes from the key, never the token — tested. (b) separate audiences and key realms. (c) `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`; rotated per use; reuse revokes the family. Access token in memory only, 15-minute TTL. (d) access version `av` compared on every request → `401 TOKEN_STALE`. (e) checked at login and refresh |
 | Detection | `TOKEN_REUSE_DETECTED` audit rows |
 | Response | `04` "Signing key compromise" |
-| Status | (a)(b)(c)(d) **Mitigated**. (e) **Accepted** — a live access token survives suspension for at most 15 minutes, by decision recorded in `packages/core/src/platform/tenant-admin.ts`. (f) **Mitigated** — 2026-10-22 (`PS-08`): HS256 is removed from code; a token signed with `JWT_SECRET` or the derived admin secret is refused even while the variable is set (`jwt-signing.test.ts`) |
+| Status | (a)(b)(c)(d) **Mitigated**. For (c), two concurrent uses of one refresh token commit one successor; the other gets 409 and keeps its family (`P1-19`, `session-account.test.ts`). (e) **Accepted** — a live access token survives suspension for at most 15 minutes, by decision recorded in `packages/core/src/platform/tenant-admin.ts`. (f) **Mitigated** — 2026-10-22 (`PS-08`): HS256 is removed from code; a token signed with `JWT_SECRET` or the derived admin secret is refused even while the variable is set (`jwt-signing.test.ts`) |
 
 ## 4. Client Address Spoofing Through `X-Forwarded-For`
 
@@ -89,7 +89,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | (a) a permission ceiling (ADR-035, `packages/core/src/iam/ceiling.ts`): nobody but a `TENANT_OWNER` holder confers a permission they do not hold — role additions, GRANTs, lifting a DENY, invitations into a role — or changes the owner role or an owner's grants; refused `403 PERMISSION_CEILING`. (b) self-approval refused without exception, including for HR administrators. (c) the approver must actually hold the permission. (d) DENY beats roles in `resolveEffectiveAccess`. Every role and grant change bumps the access version |
 | Detection | Audit rows on role, grant, and approval changes. No alert on them |
 | Response | Revoke; review the audit trail for everything the escalated access touched |
-| Status | (c)(d) **Mitigated** (`leave-approver.test.ts`, `gateway.test.ts` DENY precedence). (b) **Mitigated** — `leave-approval-controls.test.ts` (P4-08) refuses self-approval as a manager, an HR administrator, and `TENANT_OWNER`, through the real handlers. (a) **Mitigated** — 2026-10-22 (`P6-13`): `apps/web/test/permission-ceiling.test.ts` drives each abuse case, including the owner lockout, through the real route handlers |
+| Status | (c)(d) **Mitigated** (`leave-approver.test.ts`, `gateway.test.ts` DENY precedence). (b) **Mitigated** — `leave-approval-controls.test.ts` (P4-08) refuses self-approval as a manager, an HR administrator, and `TENANT_OWNER`, through the real handlers. (a) **Mitigated** — 2026-10-22 (`P6-13`): `apps/web/test/permission-ceiling.test.ts` drives each abuse case, including the owner lockout, through the real route handlers. Found by a code reading on 2026-12-14 and **Mitigated** in `P5-21` and `P2-11`: a payroll run could be cancelled after approval or payment without the approval permission or an audit row, and HR could put their own login email on a colleague's record and read that person's payslips (`object-scope.test.ts`, `session-account.test.ts`). Two requests creating the same email at the same moment can still both succeed, because no database constraint backs the check (F14) |
 
 ## 6. Subscription Bypass
 
@@ -121,7 +121,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | Scored, never auto-rejected (P14). (a) browser punches carry `WEB_UNVERIFIED_DEVICE`; `MOCK_LOCATION` when reported; `LOW_GPS_ACCURACY`; `OUTSIDE_GEOFENCE`. (b) a photo is required per policy and reviewed by a human; no face matching (R45). (d) `CLOCK_SKEW` beyond 5 minutes against server time. (e) `BLOCK` / `ALLOW_FLAGGED` / `FALLBACK_ONLY` policy; consent withdrawal honoured and not penalised |
 | Detection | The review queue; the flagged ratio on the dashboard |
 | Response | HR review; the employee sees the flag reason |
-| Status | **Partial by design** — the product claims detection and review, not prevention (R39). `FALLBACK_ONLY` and office verification are currently defeated by §4. Offline replays legitimately carry old timestamps, so (d) is a scoring signal only |
+| Status | **Partial by design** — the product claims detection and review, not prevention (R39). `FALLBACK_ONLY` and office verification are currently defeated by §4. Offline replays legitimately carry old timestamps, so (d) is a scoring signal only. Since `P3-20` nobody reviews or manually enters their own punch, and a photo already stored on another punch is dropped and scored `PHOTO_REUSED` (`object-scope.test.ts`) |
 
 ## 8. Personal Data Exposure
 
@@ -137,7 +137,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | AES-256-GCM with a key ring; blind index for lookup. Masked by default in list, detail, **and** export; unmask requires `employee.pii.unmask`. An export records whether it was unmasked (`employee.exported`). Logs redact national IDs, bank accounts, passwords, and bearer tokens — tested. Staging stores no plaintext PII. The portability export omits ciphertext |
 | Detection | Export audit rows and `employee.pii.unmasked` rows for list/detail reads |
 | Response | `04` "Personal data breach" — 72-hour notification clock (R9) |
-| Status | (a)(b)(c)(d)(e) **Mitigated** — `employee.pii.unmasked` audit row records actor, tenant, employee ids, fields, IP, and correlation id for every unmasked read |
+| Status | (a)(b)(c)(d)(e) **Mitigated** — `employee.pii.unmasked` audit row records actor, tenant, employee ids, fields, IP, and correlation id for every unmasked read. Leave ledgers, team leave lists, schedules and office network ranges were readable beyond the caller's scope until `P4-14` and `P3-20` (`object-scope.test.ts`) |
 
 ## 9. Control-Plane Abuse
 
@@ -153,7 +153,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | (a) `hrms_platform` has no grant on `auth.users`, `iam.*`, `audit.*`, or tenant module schemas — tested; a separate audience and key realm. (b) TOTP mandatory, enforced by a `CHECK` constraint; 8-hour sessions |
 | Detection | `platform_audit_logs` records tenant status and plan changes, and every superuser login — `superuser.login.succeeded`, `superuser.login.failed` with its reason (P6-14) |
 | Response | Rotate `ADMIN_JWT_*`; re-enrol TOTP |
-| Status | (a)(b)(c) **Mitigated** — (c) since 2026-10-22 (`P6-14`): `totp_secret` is AES-256-GCM-sealed under `PLATFORM_ENCRYPTION_KEY`, a ring separate from the PII keys; `superuser-login.test.ts` reads the column as `hrms_owner` |
+| Status | (a)(b)(c) **Mitigated** — (c) since 2026-10-22 (`P6-14`): `totp_secret` is AES-256-GCM-sealed under `PLATFORM_ENCRYPTION_KEY`, a ring separate from the PII keys; `superuser-login.test.ts` reads the column as `hrms_owner`. Since `P1-19` every admin request rechecks that the superuser exists and is active (`session-account.test.ts`) |
 
 ## 10. Internal Service Boundary
 
@@ -297,7 +297,7 @@ Status values: **Mitigated** (control exists and is tested) · **Partial** (cont
 | Mitigation | `.env` files ignored by git; lockfile pinned; keys generated by scripts, not committed |
 | Detection | **None automated** |
 | Response | `04` "Secret exposure" |
-| Status | **Partial** — In GitHub run 49305734387, broker passed, verify and audit failed, and images was skipped. P0-09 still needs a green hosted run. Image vulnerability scanning is absent and backups remain on-host (F4). |
+| Status | **Partial** — CI runs `pnpm audit` and gitleaks on every push; run 49316465468 passed all four jobs. No rule on `main` requires them yet (P0-09). Since `P6-25` production prints no email when no provider is configured, and Compose has no default database password and publishes PostgreSQL on loopback only. Image vulnerability scanning is absent and backups remain on-host (F4). |
 
 ## 19. Guard Erosion
 

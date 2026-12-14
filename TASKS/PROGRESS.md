@@ -2,8 +2,8 @@
 
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
-**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19`, `PF-06` DONE; `PF-20`, `PF-03` and `PF-07` WIP; `P0-09` reopened, GitHub had rejected the workflow (browser checks pending)
-**Overall**: 94 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 17 since
+**Last updated**: 2026-12-15 — `P1-19`, `P1-20`, `P2-11`, `P3-20`, `P4-14`, `P5-21`, `P6-25` DONE from the security audit; `P0-15` added; `P0-09` passed its first hosted run, branch protection pending
+**Overall**: 101 / 160 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 24 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -23,7 +23,7 @@ In order. Each is unblocked today.
 | # | ID | Task | Why now |
 |---|---|---|---|
 | 1 | `P3-12` | Take the client address from the trusted proxy | Open vulnerability (F1): office-network verification and rate limits bypassable |
-| 2 | `P0-09` | CI pipeline | Every "CI gate" is currently local; no dependency or secret scanning (F2) |
+| 2 | `P0-09` | CI pipeline | Hosted run passes; branch protection on `main` and the three refused PRs remain (F2) |
 | 3 | `P2-08` | Audit unmasked PII reads | Phase 2 DoD item unmet; HR can reveal every NIK without trace (F11) |
 | 4 | `P6-12` | Browser security headers | No CSP or HSTS (F5) |
 | 5 | `P6-18.1` | OpenAPI coverage test | DONE — test exists and fails with 86 undocumented routes; P6-18.2 adds docs |
@@ -41,13 +41,13 @@ In order. Each is unblocked today.
 
 | Phase | Tasks | Done | Status |
 |---|---|---|---|
-| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 14 | 6 | **Open** — spikes, discovery, CI, staging never done |
-| [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 18 | 15 | Delivered; CI gates local only; no error tracking or uptime check |
-| [2 — Employees](./PHASE-2-EMPLOYEES.md) | 10 | 8 | Delivered; **Gate A untested**; unmask audit missing |
-| [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 19 | 14 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
-| [4 — Leave](./PHASE-4-LEAVE.md) | 13 | 11 | Delivered; control tests missing |
-| [5 — Payroll](./PHASE-5-PAYROLL.md) | 20 | 9 | Framework delivered; **statutory work blocked by Gate C** |
-| [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 24 | 17 | Delivered except billing and WhatsApp; security findings and language work open |
+| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 15 | 6 | **Open** — spikes, discovery, CI, staging never done |
+| [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 20 | 17 | Delivered; CI gates local only; no error tracking or uptime check |
+| [2 — Employees](./PHASE-2-EMPLOYEES.md) | 11 | 9 | Delivered; **Gate A untested**; unmask audit missing |
+| [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 20 | 15 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
+| [4 — Leave](./PHASE-4-LEAVE.md) | 14 | 12 | Delivered; control tests missing |
+| [5 — Payroll](./PHASE-5-PAYROLL.md) | 21 | 10 | Framework delivered; **statutory work blocked by Gate C** |
+| [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 25 | 18 | Delivered except billing and WhatsApp; security findings and language work open |
 | [S — Service Split](./PHASE-S-SERVICE-SPLIT.md) | 14 | 10 | **Stopped by decision** (ADR-032): auth stays in-process; stages 6–8 wait for SSO |
 | [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 4 | **Track** — runs alongside |
 | 7+ — Expansion | — | — | Not scheduled; Gate D (`DF-07`) |
@@ -72,6 +72,7 @@ In order. Each is unblocked today.
 | P0-12 | Spike S3: 100,000 concurrent transactions | M | P2 | TODO | — |
 | P0-13 | Spike S1: PPh 21 TER, 30/30 | L | — | BLOCKED | Gate C |
 | P0-14 | Spike S4: real devices, 24 h | M | — | BLOCKED | devices |
+| P0-15 | Persist uploaded files in Compose | S | P1 | TODO | — |
 
 ## Phase 1 — Core Platform
 
@@ -95,6 +96,8 @@ In order. Each is unblocked today.
 | P1-16 | Error tracking | M | P1 | BLOCKED | `OQ-09` |
 | P1-17 | Uptime check | S | P2 | TODO | P0-10 |
 | P1-18 | Make Phase 1 CI gates real | S | P1 | TODO | — (branch protection is an operator action in GitHub settings, not code) |
+| P1-19 | Refresh rotation race, superuser recheck | M | P0 | DONE | — |
+| P1-20 | Push subscription ownership and endpoints | S | P0 | DONE | — |
 
 ## Phase 2 — Employees
 
@@ -110,6 +113,7 @@ In order. Each is unblocked today.
 | P2-08 | Audit unmasked PII reads | M | **P0** | DONE | — |
 | P2-09 | Gate A: three pilots | L | P1 | BLOCKED | pilots; P0-10 |
 | P2-10 | Document retention deletion | M | P3 | BLOCKED | `OQ-07` |
+| P2-11 | Employee email as identity, partial PII updates | M | P0 | DONE | — |
 
 ## Phase 3 — Attendance and PWA
 
@@ -134,6 +138,7 @@ In order. Each is unblocked today.
 | P3-17 | Calibrate flagged-ratio threshold | S | P3 | BLOCKED | pilot data |
 | P3-18 | `checkOfficeNetwork` against PostgreSQL | S | P1 | DONE | — |
 | P3-19 | Review queue partial index | — | — | DONE (retro) | — |
+| P3-20 | Attendance scope and own-punch review | M | P0 | DONE | — |
 
 ## Phase 4 — Leave
 
@@ -152,6 +157,7 @@ In order. Each is unblocked today.
 | P4-11 | Tiered approval | L | P3 | BLOCKED | `DF-01` |
 | P4-12 | Anniversary balance periods | L | P3 | BLOCKED | `DF-02` |
 | P4-13 | Leave attachments | — | — | DONE (retro) | — |
+| P4-14 | Leave ledger and team list scope | S | P0 | DONE | — |
 
 ## Phase 5 — Payroll
 
@@ -177,6 +183,7 @@ In order. Each is unblocked today.
 | P5-18 | PDF payslips | M | — | BLOCKED | Gate C |
 | P5-19 | Bank export | M | — | BLOCKED | Gate C |
 | P5-20 | Payroll property tests | M | — | BLOCKED | Gate C |
+| P5-21 | Payroll cancellation control | S | P0 | DONE | — |
 
 ## Phase 6 — Commercialisation and Hardening
 
@@ -206,6 +213,7 @@ In order. Each is unblocked today.
 | P6-22 | Metrics endpoint | — | — | DONE (retro) | — |
 | P6-23 | Generated OpenAPI document | — | — | DONE (retro) | coverage: P6-18 |
 | P6-24 | English backend messages with reasons; Indonesian emails and push | L | P1 | DONE | — |
+| P6-25 | Invitations, tokens in logs, deployment defaults | M | P0 | DONE | — |
 
 ## Phase S — Service Split
 

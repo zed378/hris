@@ -78,3 +78,15 @@
 | **Size** | L |
 
 Until then, a tenant using `ANNIVERSARY` must set `maxCarryOverDays` to their quota. The leave policy screen should say so — `PF-19`.
+
+### P4-14 — Leave ledger and team list scope
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-object-scope.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §8 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P3-20-object-scope-and-separation-of-duties.md) |
+| **Surface** | backend |
+
+**Goal** — a ledger opens only with its owner's balances, and a manager lists only their team.

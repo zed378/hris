@@ -80,7 +80,7 @@ Retrospective IDs (`00-TASK-CONVENTIONS.md` §1).
 
 | | |
 |---|---|
-| **Status** | WIP — GitHub rejected the first workflow; repaired file awaits a hosted run. [Record](../MEMORY/records/2026-12-14-p0-09-ci-workflow.md) |
+| **Status** | WIP — hosted run 49316465468 passed all four jobs; branch protection and the three refused PRs remain. [Record](../MEMORY/records/2026-12-14-p0-09-ci-workflow.md) |
 | **Priority** | **P0** |
 | **Depends on** | — |
 | **Plan refs** | `docs/PLAN/16` §4, `docs/PLAN/12` Phase 1 DoD (CI gates), `docs/SECURITY/02` §18, risk F2 |
@@ -187,3 +187,20 @@ Retrospective IDs (`00-TASK-CONVENTIONS.md` §1).
 **Goal** — permissions, indoor GPS accuracy, and the IndexedDB queue survive 24 hours on both devices.
 
 **Definition of Done** — results per device recorded; accuracy thresholds or geofence defaults amended by ADR if the numbers demand it. Closes the device items of `P3-15`.
+
+### P0-15 — Persist uploaded files in the Compose deployment
+
+| | |
+|---|---|
+| **Status** | TODO |
+| **Priority** | P1 — before the first deployment |
+| **Plan refs** | `docs/PLAN/20` §6 |
+| **Spec required** | No |
+| **Surface** | ops |
+| **Size** | S |
+
+**Goal** — photos, documents and leave attachments survive a container replacement.
+
+`web` and `worker` do not mount `hrms-storage`, so uploads live in the container layer, the backup archives an empty volume, and the worker cannot delete expired photos. The nginx limit of 2 MB in `ops/proxy` also refuses uploads the API accepts up to 10 MB.
+
+**Definition of Done** — an uploaded photo and document survive `docker compose up --force-recreate`, appear in the storage archive, and the worker deletes an expired photo. The containers write as their non-root user. A file at the API limit passes the proxy.

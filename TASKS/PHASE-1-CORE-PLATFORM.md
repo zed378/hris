@@ -98,3 +98,27 @@
 **Goal** — the isolation, manifest, and boundary checks run as required status checks on `main`.
 
 **Definition of Done** — each of the three shown to block a pull request containing a deliberate violation; the three `[~]` items above ticked.
+
+### P1-19 — Refresh rotation race and superuser recheck
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-session-and-account-link.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §3, §9 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P1-19-session-account-link-and-secrets.md) |
+| **Surface** | backend, web |
+
+**Goal** — one refresh token yields one successor, and a deactivated superuser is refused at once.
+
+### P1-20 — Push subscription ownership and endpoint allowlist
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-object-scope.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/PLAN/17` §1 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P3-20-object-scope-and-separation-of-duties.md) |
+| **Surface** | backend |
+
+**Goal** — a user removes only their own subscription, and the worker contacts only known push services.

@@ -159,3 +159,15 @@
 **Goal** — integration coverage for the containment query, which today is tested only through its pure helpers.
 
 **Definition of Done** — a real-PostgreSQL test covering: IPv4 inside and outside a `/24`; IPv6 inside a `/64`; IPv4-mapped IPv6; an inactive work site ignored; a tenant with no ranges → `configured: false`; another tenant's ranges invisible; an unparseable address → no match and no exception. Seen to fail by breaking the `<<=` operator.
+
+### P3-20 — Attendance scope and own-punch review
+
+| | |
+|---|---|
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-object-scope.md) |
+| **Priority** | P0 |
+| **Plan refs** | `docs/SECURITY/02` §7 |
+| **Spec required** | Yes — [spec](../MEMORY/specs/P3-20-object-scope-and-separation-of-duties.md) |
+| **Surface** | backend, web |
+
+**Goal** — schedules follow the caller's scope, nobody decides their own punch, and a reused photo is scored.
