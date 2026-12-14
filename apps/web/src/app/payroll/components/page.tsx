@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -148,7 +149,7 @@ export default function PayrollComponentsPage() {
     setMessage(
       response.ok
         ? { tone: 'ok', text: `Komponen ${form.code} tersimpan.` }
-        : { tone: 'error', text: json?.error?.message ?? 'Komponen gagal disimpan.' },
+        : { tone: 'error', text: messageFor(apiError(response, json)) },
     );
 
     if (response.ok) {
@@ -268,7 +269,7 @@ export default function PayrollComponentsPage() {
               >
                 {check.ok
                   ? `Formula sah. Memakai: ${check.variables.join(', ') || '(tanpa variabel)'}`
-                  : check.error?.message}
+                  : 'Rumus belum sesuai. Periksa susunan rumus dan kode komponen.'}
               </p>
             )}
 
@@ -353,7 +354,7 @@ export default function PayrollComponentsPage() {
         </div>
 
         {message && (
-          <p
+          <p role={message.tone === 'error' ? 'alert' : 'status'}
             className={`mt-3 rounded-md px-3 py-2 text-sm ${
               message.tone === 'ok'
                 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

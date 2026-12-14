@@ -52,7 +52,7 @@ Two kinds, and they need different words.
 
 Rules:
 
-- **Never show the server's `message`** — it is English, for developers (ADR-030). Show the Indonesian text the frontend catalogue holds for the error's `code` and `reason` (`PF-20`); for anything unmapped and for 5xx, a fixed message and the **correlation id**. The message patterns in the table above are that catalogue's content.
+- **Never show the server's `message`** (ADR-030). `messageFor` selects Indonesian copy by code and reason, with an HTTP status fallback. Only 5xx errors show a reference when available (`13` §4). `fieldMessage` translates structured validation issues. Until PF-09 supplies codes and bounds, English field strings produce a generic Indonesian prompt.
 - **Errors appear where the action was taken**, not only at the top of the page.
 - **Errors are announced** (`role="alert"`).
 - **A failed mutation never loses the user's input.** The form stays filled.
@@ -67,7 +67,7 @@ The user reached something they cannot use — usually by a bookmark, an old lin
 | `403 PERMISSION_DENIED` | "Anda tidak memiliki akses ke halaman ini" | Link home. Never list the missing permission code |
 | `401 TOKEN_STALE` after refresh still failing | — | Handled by `api()`: session ends, `/login` |
 
-`usePageSession` reads the status from the returned `Response`. `AppShell` replaces the page content with `RefusedState` for refused loads. Optional requests such as dashboard trends use `rawApi` so a missing permission only hides that section. The subscription link follows the API's `core.settings.manage` permission.
+`usePageSession` reads the status from the returned `Response`. `AppShell` replaces the page content with `RefusedState` for refused loads. Optional requests such as dashboard trends use `rawApi` so a missing permission only hides that section. `RefusedState` takes the subscription link from the `settings.subscription` entry in the session menu.
 
 ## 6. Offline
 

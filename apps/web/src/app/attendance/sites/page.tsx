@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -118,10 +119,7 @@ export default function WorkSitesPage(): React.ReactElement {
       setMessage('Lokasi kerja ditambahkan.');
       await load();
     } else {
-      const json = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setMessage(json?.error?.message ?? 'Gagal menyimpan lokasi kerja.');
+      setMessage(messageFor(await readError(response)));
     }
     setBusy(false);
   }, [api, draft, load]);
@@ -140,13 +138,7 @@ export default function WorkSitesPage(): React.ReactElement {
         setMessage(note);
         await load();
       } else {
-        const json = (await response.json().catch(() => null)) as
-          | { error?: { message?: string; details?: Record<string, string[]> } }
-          | null;
-        const detail = Object.values(json?.error?.details ?? {})
-          .flat()
-          .join(' ');
-        setMessage(detail || json?.error?.message || 'Gagal menyimpan perubahan.');
+        setMessage(messageFor(await readError(response)));
       }
       setBusy(false);
     },
@@ -166,7 +158,7 @@ export default function WorkSitesPage(): React.ReactElement {
         </p>
 
         {message && (
-          <p className="rounded-md bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">{message}</p>
+          <p role="alert" className="rounded-md bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">{message}</p>
         )}
 
         {loading ? (

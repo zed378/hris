@@ -61,7 +61,7 @@ Checked before Gate A pilots (`../PLAN/21-ACCEPTANCE-CRITERIA.md` §2).
 | R5 | First-run setup guidance on the empty home dashboard (`11` §3) | **Not met** |
 | R6 | A pilot HR administrator imports ≥ 100 employees from their own file unaided in < 30 minutes | **Not run** — this *is* Gate A |
 | R7 | Five employees complete a punch on their own phones without help | **Not run** |
-| R8 | No English reaches the screen: backend English, frontend Indonesian (ADR-030) | **Decided 2026-09-14; not yet applied** (`P6-24`, `PF-20`) |
+| R8 | No English reaches the screen: backend English, frontend Indonesian (ADR-030) | `P6-24` implemented. `PF-20` automated checks in `apps/web/test/messages.test.ts`. Manual flow review for U9 pending. |
 
 ## 5. Recording
 

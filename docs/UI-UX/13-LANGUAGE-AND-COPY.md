@@ -14,9 +14,9 @@ How the product speaks. The interface is **Indonesian**; this document is in Eng
 | Log messages | English | Settled |
 | API responses, error `message`, validation messages, logs, debug output | **English** — never shown to users | **Decided 2026-09-14** (ADR-030); backend completion is `P6-24` |
 | Error text users see | Indonesian, from the frontend's catalogue keyed by error `code` and `reason` | Decided; `PF-20` |
-| Emails and push notifications | **Indonesian** — composed by the backend, read by people (currently English after `a13cfca`; restored in `P6-24`) | **Decided 2026-09-14** (ADR-034) |
+| Emails and push notifications | **Indonesian** — composed by the backend, restored in `P6-24` | **Decided 2026-09-14** (ADR-034) |
 
-**The frontend never renders the server's `message`.** It maps `code` (and `reason`, once `P6-24` adds it) to Indonesian text in one catalogue (`PF-20`). Until that lands, some pages still show the server message — which may now be English. Data the frontend displays from the database — seeded menu labels, leave-type and holiday names — is frontend content and stays Indonesian.
+**The frontend never renders the server's `message`.** `apps/web/src/lib/messages.ts` maps `code` and optional `reason` to Indonesian copy. The browser console receives the original message only in development. Permission refusals use readable labels when available and omit unknown codes (DV-15). Seeded menu labels, leave types and holiday names stay Indonesian.
 
 ## 2. Voice
 
@@ -68,7 +68,7 @@ Use one word for one thing, everywhere.
 
 Say what happened and what to do, in that order. No blame.
 
-- ✅ "Presensi tanpa lokasi hanya dapat dilakukan dari jaringan kantor. Sambungkan perangkat ke jaringan kantor, aktifkan izinnya di setelan peramban, gunakan mesin absensi, atau minta HR memasukkan koreksi manual." (the punch refusal — sent by the server today; after `P6-24` and `PF-20` this text lives in the frontend catalogue, keyed by the refusal's reason)
+- ✅ "Presensi tanpa lokasi hanya dapat dilakukan dari jaringan kantor. Sambungkan perangkat ke jaringan kantor, aktifkan izin di setelan peramban, gunakan mesin presensi, atau minta HR memasukkan koreksi manual." (`PUNCH_EVIDENCE_REQUIRED_OFF_NETWORK` with `missing = ["location"]`)
 - ❌ "Error: location required"
 
 ### Empty states
@@ -81,7 +81,7 @@ Name the object and the consequence: "Arsipkan \"KTP Sari\"? Berkasnya akan diha
 
 ### Evidence and flags
 
-Describe the observation, not the person, with the measured value where there is one. The real messages from `packages/core/src/attendance/trust.ts` follow this: "320 m dari lokasi kerja (radius 100 m)", "Akurasi GPS 85 m (batas 50 m)", "Tanpa foto — persetujuan foto tidak diberikan", "Presensi dari peramban — keaslian lokasi tidak dapat diverifikasi". The employee sees the same words HR sees.
+Describe the observation in neutral language. Show measurements when supplied separately, for example "320 m dari lokasi kerja (radius 100 m)". The employee and HR share the same Indonesian labels keyed by flag code. Some thresholds are available only in server prose (`BACKLOG` PG-08).
 
 ### Offline
 

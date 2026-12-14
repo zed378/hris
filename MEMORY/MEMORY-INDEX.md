@@ -10,6 +10,7 @@ Add a line here when writing a record — an unindexed record is a record nobody
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-14 | PF-20 | [Indonesian messages](./records/2026-12-14-indonesian-messages.md) | Frontend catalogue and language checks. Manual flow review pending. |
 | 2026-12-14 | PF-04 | [Refused pages](./records/2026-12-14-refused-pages.md) | Page-level refusals, optional requests and startup refresh |
 | 2026-10-22 | P6-18.2 | [Every route documented](./records/2026-10-22-api-documentation.md) | 86 routes given English OpenAPI prose written from their handlers; each behavioural claim checked against the code, one corrected |
 | 2026-10-21 | P6-18.1 | [OpenAPI coverage test](./records/2026-10-21-openapi-coverage-test.md) | The test that names every route without `DOCS` prose; written failing with 86 |

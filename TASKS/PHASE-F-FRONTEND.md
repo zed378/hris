@@ -4,7 +4,7 @@
 
 **Plan refs for the whole track**: `docs/UI-UX/00`–`14`. Every task inherits `docs/UI-UX/14-UX-ACCEPTANCE-CRITERIA.md` §1 as part of its DoD.
 
-**Order**: `PF-01` first (it makes every later change a one-place change), then `PF-20` (users currently read English server messages), then `PF-02` and `PF-04` (the two release-level UX gates R1 and R2 in `docs/UI-UX/14` §4), then the accessibility set.
+**Order**: `PF-01` first (it makes every later change a one-place change), then `PF-20` (Indonesian messages), then `PF-02` and `PF-04` (the two release-level UX gates R1 and R2 in `docs/UI-UX/14` §4), then the accessibility set.
 
 ---
 
@@ -298,10 +298,10 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | WIP — manual checks of `UI-UX/04` flows 1–10 pending. [Record](../MEMORY/records/2026-12-14-indonesian-messages.md) |
 | **Priority** | P1 — decided 2026-09-14 (`OQ-01`, ADR-030) |
 | **Depends on** | PF-01 (`ErrorLine`, `Field`); `P6-24` step 2 for the full reason list |
-| **Blocked by** | — (start with `code`; add reasons as `P6-24` lands) |
+| **Blocked by** | — (`P6-24` supplies the reason list. Structured validation issues remain with `PF-09`.) |
 | **Plan refs** | `docs/UI-UX/13` §1 and §5, `docs/UI-UX/11` §4, `docs/PLAN/15` §6 |
 | **Spec required** | No — no API change on this side |
 | **Surface** | web |
@@ -311,11 +311,11 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 **Steps**
 1. `apps/web/src/lib/messages.ts`: Indonesian text keyed by error `code`, then by `reason` where present, with interpolation from `details` (e.g. which evidence is missing). A generic fallback per status: "Terjadi kesalahan. Kode referensi: {correlationId}".
-2. `ApiError` exposes `code`, `reason`, `details`, `correlationId`; pages render `messageFor(error)` — never `error.message`. About 30 places render the server message today.
+2. `ApiError` exposes `code`, `reason`, `details`, `correlationId`. Pages render `messageFor(error)` and never `error.message`.
 3. Field-level validation text generated from Zod issue codes and bounds (`too_small`, `minimum: 12` → "Minimal 12 karakter"), shared with `PF-09`.
 4. Translate the frontend's own English strings back to Indonesian: `apps/web/src/lib/push.ts` results, the `session.tsx` fallback, and any other found by the test in the DoD.
 5. Keep `error.message` available to developers: logged to the browser console in development builds only.
-6. `PERMISSION_CEILING` (P6-13, ADR-035) — the roles and special-access screens: "Anda tidak dapat memberikan izin yang tidak Anda miliki" with the codes from `details.permissions`, or, for `details.role = ["TENANT_OWNER"]`, that only the account owner can change the owner's access.
+6. `PERMISSION_CEILING` (P6-13, ADR-035) — the roles and special-access screens show "Anda tidak dapat memberikan izin yang tidak Anda miliki" with readable labels for `details.permissions` where available. Omit unknown codes (`BACKLOG` DV-15, `UI-UX/13` §4). For `details.role = ["TENANT_OWNER"]`, explain that only the account owner can change the owner's access.
 
 **Definition of Done**
 - A test fails if any page or component renders `.message` from an `ApiError` or a response body; seen to fail against the current code.

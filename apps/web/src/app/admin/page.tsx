@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminSession } from './admin-session.tsx';
 
@@ -131,7 +132,7 @@ function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => vo
         </div>
 
         {error && (
-          <p className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>
+          <p role="alert" className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>
         )}
 
         <button
@@ -148,7 +149,7 @@ function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => vo
         */}
         <p className="mt-4 text-xs text-slate-500">
           Sesi hanya bertahan selama tab ini terbuka. Menyegarkan halaman berarti
-          masuk lagi — token bidang ini sengaja tidak disimpan di peramban.
+          masuk lagi karena peramban tidak menyimpan sesi ini.
         </p>
       </div>
     </main>
@@ -210,10 +211,7 @@ function Konsol({
         await bukaDetail(tenantId);
         await muat();
       } else {
-        const json = (await response.json().catch(() => null)) as
-          | { error?: { message?: string } }
-          | null;
-        setPesan({ tone: 'error', text: json?.error?.message ?? 'Perubahan modul gagal.' });
+        setPesan({ tone: 'error', text: messageFor(await readError(response)) });
       }
       setBusy(false);
     },
@@ -226,7 +224,7 @@ function Konsol({
       // tanpa alasan — dan "menonaktifkan seluruh akses satu perusahaan" adalah
       // tindakan yang harus meninggalkan kalimat, bukan hanya stempel waktu.
       const alasan = window.prompt(
-        `Alasan mengubah status menjadi ${status}? (minimal 8 karakter, tercatat di jejak audit platform)`,
+        `Alasan mengubah status menjadi ${statusLabel(status)}? (minimal 8 karakter, tercatat di jejak audit platform)`,
       );
       if (!alasan || alasan.trim().length < 8) return;
 
@@ -241,16 +239,13 @@ function Konsol({
           tone: 'ok',
           text:
             status === 'SUSPENDED'
-              ? 'Tenant ditangguhkan. Login dan refresh ditolak sejak sekarang; sesi yang sudah berjalan berakhir saat token-nya kedaluwarsa. Tidak ada data yang dihapus.'
-              : `Status diubah menjadi ${status}.`,
+              ? 'Akun perusahaan ditangguhkan. Pengguna tidak dapat masuk atau memperpanjang sesi. Data tetap tersimpan.'
+              : `Status diubah menjadi ${statusLabel(status)}.`,
         });
         await bukaDetail(tenantId);
         await muat();
       } else {
-        const json = (await response.json().catch(() => null)) as
-          | { error?: { message?: string } }
-          | null;
-        setPesan({ tone: 'error', text: json?.error?.message ?? 'Perubahan status gagal.' });
+        setPesan({ tone: 'error', text: messageFor(await readError(response)) });
       }
       setBusy(false);
     },
@@ -281,7 +276,7 @@ function Konsol({
         </header>
 
         {pesan && (
-          <p
+          <p role={pesan.tone === 'error' ? 'alert' : 'status'}
             className={`mt-4 rounded-md px-4 py-3 text-sm ${
               pesan.tone === 'ok' ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'
             }`}
@@ -294,7 +289,7 @@ function Konsol({
           <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {Object.entries(overview.tenants).map(([status, jumlah]) => (
               <div key={status} className="rounded-lg border border-slate-300 bg-white p-4">
-                <p className="text-xs uppercase tracking-wide text-slate-400">{status}</p>
+                <p className="text-xs uppercase tracking-wide text-slate-400">{statusLabel(status)}</p>
                 <p className="mt-1 text-2xl font-semibold">{jumlah}</p>
               </div>
             ))}
@@ -338,7 +333,7 @@ function Konsol({
                         STATUS_TONE[tenant.status] ?? STATUS_TONE['CHURNED']!
                       }`}
                     >
-                      {tenant.status}
+                      {statusLabel(tenant.status)}
                     </span>
                   </td>
                   <td className="px-4 py-2">{tenant.planCode}</td>
@@ -370,7 +365,7 @@ function Konsol({
                   Paket {detail.planCode} · dibuat {detail.createdAt.slice(0, 10)}
                   {detail.trialEndsAt && ` · uji coba sampai ${detail.trialEndsAt.slice(0, 10)}`}
                   {/*
-                    Stempel waktu ini TIDAK dikosongkan saat tenant diaktifkan
+                    Waktu ini tetap tercatat saat akun perusahaan diaktifkan
                     kembali — riwayatnya dibutuhkan saat sengketa tagihan, dan
                     karena itu ditampilkan meski statusnya sekarang aktif.
                   */}
@@ -399,7 +394,7 @@ function Konsol({
                           : 'border-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      Jadikan {status}
+                      Jadikan {statusLabel(status)}
                     </button>
                   ))}
               </div>

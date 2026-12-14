@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -81,7 +82,7 @@ export default function ImportPage() {
         | null;
 
       if (!response.ok) {
-        setError(json?.error?.message ?? 'Berkas tidak dapat diproses');
+        setError(messageFor(apiError(response, json)));
         setPreview(null);
       } else {
         setPreview(json as Preview);
@@ -102,7 +103,7 @@ export default function ImportPage() {
       | { committed: number; skipped: number; error?: { message: string } }
       | null;
 
-    if (!response.ok) setError(json?.error?.message ?? 'Gagal menyimpan');
+    if (!response.ok) setError(messageFor(apiError(response, json)));
     else {
       setResult({ committed: json!.committed, skipped: json!.skipped });
       setPreview(null);
@@ -224,7 +225,7 @@ export default function ImportPage() {
               </summary>
               <ul className="mt-3 grid grid-cols-2 gap-1 text-sm text-slate-600 dark:text-slate-300">
                 {Object.keys(preview.columns.mapping).map((field) => (
-                  <li key={field}>✓ {FIELD_LABELS[field] ?? field}</li>
+                  <li key={field}>✓ {FIELD_LABELS[field] ?? 'Kolom lain'}</li>
                 ))}
               </ul>
 
@@ -270,7 +271,7 @@ export default function ImportPage() {
                               sama pada NIK, NPWP, dan rekening sekaligus — tiga
                               kalimat yang sama berturut-turut membuat baris yang
                               sebenarnya sederhana terlihat rusak parah. */}
-                          {[...new Set(row.errors.map((e) => e.message))].join(' · ')}
+                          {[...new Set(row.errors.map((e) => `Periksa ${FIELD_LABELS[e.field] ?? 'data pada baris ini'}`))].join(' · ')}
                         </td>
                       </tr>
                     ))}

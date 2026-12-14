@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -202,10 +203,7 @@ export default function MyLeavePage() {
         setLampiran(json);
         setForm((f) => ({ ...f, attachmentKey: json.storageKey }));
       } else {
-        const json = (await response.json().catch(() => null)) as
-          | { error?: { message?: string } }
-          | null;
-        setUnggahError(json?.error?.message ?? 'Unggahan gagal.');
+        setUnggahError(messageFor(await readError(response)));
         setLampiran(null);
         setForm((f) => ({ ...f, attachmentKey: '' }));
       }
@@ -241,10 +239,7 @@ export default function MyLeavePage() {
       setLampiran(null);
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Pengajuan gagal.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response)) });
     }
     setBusy(false);
   }, [api, form, load]);
@@ -354,7 +349,7 @@ export default function MyLeavePage() {
 
           {push && !push.ok && (
             <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              {push.message}
+              {push.text}
             </p>
           )}
         </section>
@@ -469,7 +464,7 @@ export default function MyLeavePage() {
                   : 'PDF, JPG, PNG, atau WebP — maksimal 5 MB. Wajib untuk jenis cuti ini.'}
             </p>
             {unggahError && (
-              <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{unggahError}</p>
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">{unggahError}</p>
             )}
           </div>
         )}
@@ -490,7 +485,7 @@ export default function MyLeavePage() {
         </div>
 
         {message && (
-          <p
+          <p role={message.tone === 'error' ? 'alert' : 'status'}
             className={`mt-3 rounded-md px-3 py-2 text-sm ${
               message.tone === 'ok'
                 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

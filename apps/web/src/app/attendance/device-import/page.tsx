@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -79,7 +80,7 @@ export default function DeviceImportPage() {
         if (commit) setDone(json);
         else setPreview(json);
       } else {
-        setError(json?.error?.message ?? 'Berkas tidak dapat diproses.');
+        setError(messageFor(apiError(response, json)));
       }
       setBusy(false);
     },
@@ -154,7 +155,7 @@ export default function DeviceImportPage() {
         </div>
 
         {error && (
-          <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+          <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
             {error}
           </p>
         )}
@@ -242,7 +243,7 @@ export default function DeviceImportPage() {
                         {issue.raw}
                       </td>
                       <td className="px-4 py-2 text-amber-700 dark:text-amber-300">
-                        {issue.reason}
+                        Periksa nomor karyawan, tanggal, dan jam presensi.
                       </td>
                     </tr>
                   ))}

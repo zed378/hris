@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -221,12 +222,9 @@ export default function RecordsPage() {
       setForm((f) => ({ ...f, reason: '' }));
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
       setMessage({
         tone: 'error',
-        text: json?.error?.message ?? 'Entri manual gagal disimpan.',
+        text: messageFor(await readError(response)),
       });
     }
 
@@ -483,7 +481,7 @@ export default function RecordsPage() {
         />
 
         {message && (
-          <p
+          <p role={message.tone === 'error' ? 'alert' : 'status'}
             className={`mt-2 rounded-md px-3 py-2 text-sm ${
               message.tone === 'ok'
                 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

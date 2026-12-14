@@ -1,3 +1,5 @@
+import { messageFor, readError, networkMessage } from '@/lib/messages.ts';
+
 /**
  * Downloads a file from an authenticated endpoint.
  *
@@ -40,17 +42,14 @@ export async function downloadFile(
 
   const response = await api(path).catch(() => null);
   if (!response) {
-    return { ...empty, ok: false, error: 'Could not reach the server.' };
+    return { ...empty, ok: false, error: networkMessage };
   }
 
   if (!response.ok) {
-    const json = (await response.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
     return {
       ...empty,
       ok: false,
-       error: json?.error?.message ?? `Download failed (HTTP ${response.status}).`,
+      error: messageFor(await readError(response)),
     };
   }
 
@@ -107,10 +106,7 @@ export async function openFile(
   const response = await api(path).catch(() => null);
   if (!response?.ok) {
     tab?.close();
-    const json = (await response?.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
-    return { ok: false, error: json?.error?.message ?? 'File could not be opened.' };
+    return { ok: false, error: response ? messageFor(await readError(response)) : networkMessage };
   }
 
   const url = URL.createObjectURL(await response.blob());

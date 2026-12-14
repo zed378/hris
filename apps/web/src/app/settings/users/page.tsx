@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError, permissionLabel, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -115,13 +116,10 @@ export default function UsersPage() {
       });
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Undangan gagal dibuat.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
     }
     setBusy(false);
-  }, [api, invite, load]);
+  }, [api, catalog, invite, load]);
 
   /**
    * Mengundang seluruh karyawan yang belum punya akun.
@@ -166,13 +164,10 @@ export default function UsersPage() {
       setMessage({ tone: json.withoutEmail.length > 0 ? 'error' : 'ok', text: bagian.join(' ') });
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Undangan massal gagal.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
     }
     setMassalBusy(false);
-  }, [api, load]);
+  }, [api, catalog, load]);
 
   const simpanGrant = useCallback(async () => {
     if (!grantFor) return;
@@ -189,19 +184,16 @@ export default function UsersPage() {
         tone: 'ok',
         text:
           grant.effect === 'DENY'
-            ? `Izin "${grant.permissionCode}" dicabut dari ${grantFor.fullName}. Berlaku seketika.`
-            : `Izin "${grant.permissionCode}" diberikan kepada ${grantFor.fullName}.`,
+            ? `Hak akses dicabut dari ${grantFor.fullName}. Berlaku seketika.`
+            : `Hak akses diberikan kepada ${grantFor.fullName}.`,
       });
       setGrantFor(null);
       setGrant({ permissionCode: '', effect: 'DENY', reason: '' });
     } else {
-      const json = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Perubahan hak akses gagal.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
     }
     setBusy(false);
-  }, [api, grant, grantFor]);
+  }, [api, catalog, grant, grantFor]);
 
   return (
     <AppShell refusal={refusal}>
@@ -213,7 +205,7 @@ export default function UsersPage() {
       </p>
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mt-4 rounded-md px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
@@ -275,7 +267,7 @@ export default function UsersPage() {
           </div>
 
           <p className="mt-3 text-xs text-slate-500">
-            Pengguna dibuat berstatus <strong>INVITED</strong> dan belum dapat
+            Pengguna dibuat berstatus <strong>diundang</strong> dan belum dapat
             masuk sampai ia menetapkan kata sandinya sendiri lewat tautan
             undangan. Kata sandinya tidak pernah ditentukan siapa pun selain
             dirinya.
@@ -313,7 +305,7 @@ export default function UsersPage() {
                           STATUS_TONE[user.status] ?? STATUS_TONE['SUSPENDED']!
                         }`}
                       >
-                        {user.status}
+                        {statusLabel(user.status)}
                       </span>
                     </td>
                     <td className="py-2 pr-6 text-slate-500">
@@ -367,7 +359,7 @@ export default function UsersPage() {
               <option value="">Pilih izin…</option>
               {catalog.map((permission) => (
                 <option key={permission.code} value={permission.code}>
-                  {permission.code} — {permission.description ?? permission.moduleCode}
+                  {permissionLabel(permission) ?? 'Hak akses tanpa nama'}
                 </option>
               ))}
             </select>

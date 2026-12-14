@@ -1,5 +1,6 @@
 'use client';
 
+import { statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -215,7 +216,7 @@ export default function EmployeesPage() {
                       STATUS_STYLE[row.status] ?? STATUS_STYLE['RESIGNED']
                     }`}
                   >
-                    {row.status}
+                    {statusLabel(row.status)}
                   </span>
                 </td>
               </tr>

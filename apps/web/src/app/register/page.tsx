@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError, fieldMessage, fieldMessages } from '@/lib/messages.ts';
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -77,7 +78,7 @@ export default function RegisterPage() {
   const passwordChecks = useMemo(() => {
     const p = form.ownerPassword;
     return [
-      { label: 'Minimal 12 karakter', ok: p.length >= 12 },
+      { label: fieldMessage({ code: 'too_small', minimum: 12 }), ok: p.length >= 12 },
       { label: 'Ada huruf besar dan kecil', ok: /[a-z]/.test(p) && /[A-Z]/.test(p) },
       { label: 'Ada angka', ok: /[0-9]/.test(p) },
     ];
@@ -111,8 +112,8 @@ export default function RegisterPage() {
     if (response.ok && json) {
       setDone({ tenantCode: json.tenantCode ?? form.tenantCode, trialEndsAt: json.trialEndsAt ?? null });
     } else {
-      setError(json?.error?.message ?? 'Pendaftaran gagal. Coba lagi sebentar lagi.');
-      setFieldErrors(json?.error?.details ?? {});
+      setError(messageFor(apiError(response, json)));
+      setFieldErrors(fieldMessages(json?.error?.details));
     }
 
     setBusy(false);
@@ -174,6 +175,7 @@ export default function RegisterPage() {
             className={FIELD}
             autoComplete="organization"
           />
+          {fieldErrors['companyName'] && <span role="alert">{fieldErrors['companyName'].join(', ')}</span>}
         </label>
 
         <label className="block">
@@ -208,6 +210,7 @@ export default function RegisterPage() {
             className={FIELD}
             autoComplete="name"
           />
+          {fieldErrors['ownerFullName'] && <span role="alert">{fieldErrors['ownerFullName'].join(', ')}</span>}
         </label>
 
         <label className="block">
@@ -238,6 +241,7 @@ export default function RegisterPage() {
             className={FIELD}
             autoComplete="new-password"
           />
+          {fieldErrors['ownerPassword'] && <span role="alert">{fieldErrors['ownerPassword'].join(', ')}</span>}
           {/* Syaratnya ditampilkan sambil mengetik, bukan sebagai penolakan
               setelah menekan tombol. */}
           <ul className="mt-2 space-y-0.5">
@@ -258,7 +262,7 @@ export default function RegisterPage() {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
           {error}
         </p>
       )}

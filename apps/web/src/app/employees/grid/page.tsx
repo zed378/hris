@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
@@ -113,14 +114,12 @@ export default function EmployeeGridPage() {
     });
 
     if (!response.ok) {
-      const json = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
+      const saveError = messageFor(await readError(response));
       setSummary({ saved: 0, failed: changes.length });
       setRows((current) =>
         current.map((row) =>
           draft.current[row.id]
-            ? { ...row, saveError: json?.error?.message ?? 'Gagal disimpan' }
+            ? { ...row, saveError }
             : row,
         ),
       );
@@ -147,7 +146,7 @@ export default function EmployeeGridPage() {
         return {
           ...row,
           ...(outcome.version !== null ? { version: outcome.version } : {}),
-          saveError: outcome.error,
+          saveError: outcome.ok ? null : 'Data gagal disimpan. Periksa isian dan muat ulang data.',
         };
       }),
     );

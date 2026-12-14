@@ -1,0 +1,194 @@
+import type { ApiError as Envelope, ErrorCode, ErrorReason } from '@hrms/contracts';
+
+export const networkMessage = 'Tidak dapat terhubung. Periksa koneksi Anda.';
+export const moduleLabels = new Map(Object.entries({
+  core: 'Pengaturan perusahaan', iam: 'Pengguna dan hak akses', employee: 'Karyawan',
+  attendance: 'Presensi', leave: 'Cuti', payroll: 'Penggajian',
+}));
+const generic = 'Terjadi kesalahan.';
+const statusesForDisplay = new Map(Object.entries({
+  ACTIVE: 'Aktif', INVITED: 'Diundang', SUSPENDED: 'Ditangguhkan', TRIAL: 'Uji coba', CHURNED: 'Berhenti berlangganan',
+  PROBATION: 'Masa percobaan', RESIGNED: 'Mengundurkan diri', TERMINATED: 'Hubungan kerja berakhir',
+  DRAFT: 'Draf', CALCULATING: 'Sedang dihitung', CALCULATED: 'Sudah dihitung', APPROVED: 'Disetujui',
+  PAID: 'Sudah dibayar', FAILED: 'Gagal', CANCELLED: 'Dibatalkan',
+}));
+
+export function statusLabel(status: string) {
+  return statusesForDisplay.get(status) ?? 'Status belum diketahui';
+}
+
+export const punchSources = new Map(Object.entries({
+  WEB: 'Peramban', MOBILE: 'Aplikasi seluler', DEVICE: 'Mesin presensi', MANUAL: 'Entri manual',
+}));
+const signIn = 'Sesi Anda berakhir. Silakan masuk kembali.';
+
+export const codeMessages: Record<ErrorCode, string> = {
+  INVALID_CREDENTIALS: 'Data masuk tidak sesuai. Periksa kembali data Anda.',
+  ACCOUNT_LOCKED: 'Akun Anda terkunci sementara. Coba lagi nanti atau pilih Lupa kata sandi.',
+  ACCOUNT_SUSPENDED: 'Akun Anda dinonaktifkan. Hubungi pengelola akun perusahaan.',
+  TOKEN_EXPIRED: signIn,
+  TOKEN_INVALID: signIn,
+  TOKEN_REUSE_DETECTED: signIn,
+  TOKEN_STALE: 'Hak akses Anda berubah. Muat ulang halaman.',
+  TENANT_MISMATCH: 'Akun perusahaan tidak sesuai. Masuk kembali dengan kode perusahaan yang benar.',
+  TENANT_SUSPENDED: 'Akun perusahaan dinonaktifkan. Hubungi pemilik akun.',
+  MODULE_NOT_SUBSCRIBED: 'Modul ini belum termasuk dalam langganan perusahaan Anda. Hubungi pemilik akun.',
+  PERMISSION_DENIED: 'Anda tidak memiliki hak akses untuk tindakan ini. Hubungi pengelola akun perusahaan.',
+  PERMISSION_CEILING: 'Anda tidak dapat memberikan izin yang tidak Anda miliki.',
+  VALIDATION_FAILED: 'Ada isian yang belum sesuai. Periksa kembali data Anda.',
+  NOT_FOUND: 'Data tidak ditemukan. Kembali ke daftar dan muat ulang.',
+  CONFLICT: 'Perubahan tidak dapat disimpan. Muat ulang data dan coba lagi.',
+  RATE_LIMITED: 'Terlalu banyak percobaan. Coba lagi nanti.',
+  INTERNAL: generic,
+};
+
+export const reasonMessages: Record<ErrorReason, string> = {
+  ACCOUNT_NOT_LINKED: 'Akun Anda belum terhubung dengan data karyawan. Hubungi HR.',
+  ACTION_TOKEN_INVALID: 'Tautan tidak berlaku lagi. Minta tautan baru.',
+  FILE_MISSING: 'Belum ada berkas. Pilih berkas yang akan diunggah.',
+  FILE_TOO_LARGE: 'Berkas terlalu besar. Pilih berkas yang lebih kecil.',
+  FILE_TYPE_NOT_ACCEPTED: 'Jenis berkas tidak sesuai. Pilih berkas dengan format yang didukung.',
+  DUPLICATE_VALUE: 'Data ini sudah digunakan. Masukkan nilai lain.',
+  PUNCH_EVIDENCE_REQUIRED: 'Bukti presensi belum lengkap. Periksa izin lokasi dan kamera, lalu coba lagi.',
+  PUNCH_EVIDENCE_REQUIRED_OFF_NETWORK: 'Bukti presensi belum lengkap. Sambungkan perangkat ke jaringan kantor atau minta bantuan HR.',
+  ATTENDANCE_PERIOD_CLOSED: 'Periode presensi sudah ditutup. Hubungi HR untuk koreksi.',
+  PUNCH_DUPLICATE: 'Presensi ini sudah tercatat.',
+  LEAVE_INVALID_RANGE: 'Tanggal akhir cuti mendahului tanggal mulai. Periksa kembali kedua tanggal.',
+  LEAVE_ATTACHMENT_REQUIRED: 'Jenis cuti ini memerlukan lampiran. Unggah berkas pendukung.',
+  LEAVE_ATTACHMENT_IN_USE: 'Lampiran sudah digunakan untuk pengajuan cuti lain. Unggah berkas baru.',
+  LEAVE_NOT_ENTITLED: 'Masa kerja Anda belum memenuhi syarat untuk jenis cuti ini.',
+  LEAVE_NO_WORKING_DAYS: 'Tidak ada hari kerja pada tanggal yang dipilih. Pilih tanggal lain.',
+  LEAVE_INSUFFICIENT_BALANCE: 'Saldo cuti Anda tidak cukup. Kurangi jumlah hari cuti.',
+  LEAVE_OVERLAP: 'Tanggal cuti bertumpang tindih dengan pengajuan lain. Pilih tanggal lain.',
+  LEAVE_APPROVER_NOT_ELIGIBLE: 'Orang yang dipilih tidak dapat menyetujui cuti. Pilih penyetuju lain.',
+  LEAVE_SELF_APPROVAL: 'Anda tidak dapat menyetujui pengajuan cuti sendiri. Minta persetujuan atasan.',
+  LEAVE_ALREADY_DECIDED: 'Pengajuan cuti ini sudah diputuskan. Muat ulang daftar.',
+};
+
+type Details = Envelope['error']['details'];
+type Permission = { code: string; description?: string | null };
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly reason?: string,
+    readonly details?: Details,
+    readonly correlationId?: string,
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+      window.console.debug(this.message);
+    }
+  }
+}
+
+export function apiError(response: Response, body: unknown): ApiError {
+  const error = (body as Envelope | null)?.error;
+  const retry = response.headers.get('retry-after');
+  const seconds = retry && !/^\d+$/.test(retry) ? (Date.parse(retry) - Date.now()) / 1000 : Number(retry);
+  return new ApiError(response.status, error?.code ?? 'UNKNOWN', error?.message ?? generic,
+    error?.reason, error?.details, error?.correlationId, Number.isFinite(seconds) && seconds > 0 ? seconds : undefined);
+}
+
+export async function readError(response: Response) {
+  return apiError(response, await response.json().catch(() => null));
+}
+
+export function permissionLabel(permission: Permission) {
+  const label = permission.description?.trim();
+  if (!label || label === permission.code || /\w+\.\w+\.\w+/.test(label)) return undefined;
+  return label.replace('permission-nya', 'hak aksesnya').replace('dashboard', 'beranda').replace('masking', 'penyamaran');
+}
+
+const statuses: Record<number, string> = {
+  400: codeMessages.VALIDATION_FAILED, 401: signIn, 402: codeMessages.MODULE_NOT_SUBSCRIBED,
+  403: codeMessages.PERMISSION_DENIED, 404: codeMessages.NOT_FOUND, 409: codeMessages.CONFLICT,
+  410: 'Berkas sudah diarsipkan.', 413: reasonMessages.FILE_TOO_LARGE,
+  423: codeMessages.ACCOUNT_LOCKED, 429: codeMessages.RATE_LIMITED,
+  503: 'Layanan sedang sibuk. Coba lagi sebentar lagi.',
+};
+
+const numbers = new Intl.NumberFormat('id-ID');
+const fields = new Map(Object.entries({ code: 'Kode', email: 'Alamat email', ownerEmail: 'Alamat email', tenantCode: 'Kode perusahaan', employeeNumber: 'Nomor karyawan', name: 'Nama' }));
+
+export function messageFor(error: Omit<ApiError, keyof Error>, permissions: Permission[] = []): string {
+  const { status, code, reason, details, correlationId, retryAfter } = error;
+  if (status >= 500) {
+    const text = statuses[status] ?? generic;
+    return correlationId && /^[\w-]{1,128}$/.test(correlationId) ? `${text} Kode referensi: ${correlationId}` : text;
+  }
+  if (status === 410 || (status === 413 && !reason)) return statuses[status] ?? generic;
+  if (code === 'INVALID_CREDENTIALS') return codeMessages.INVALID_CREDENTIALS;
+  if (code === 'PERMISSION_CEILING') {
+    if (details?.role?.[0] === 'TENANT_OWNER') return 'Hanya pemilik akun yang dapat mengubah hak akses pemilik akun.';
+    const labels = permissions.filter((p) => details?.permissions?.includes(p.code)).map(permissionLabel).filter(Boolean);
+    return [codeMessages.PERMISSION_CEILING, ...labels].join(' ');
+  }
+  if (retryAfter && (status === 429 || status === 423)) {
+    const cause = status === 423 ? 'Akun Anda terkunci sementara.' : 'Terlalu banyak percobaan.';
+    return `${cause} Coba lagi dalam ${numbers.format(Math.ceil(retryAfter / 60))} menit.`;
+  }
+  const fallback = Object.hasOwn(codeMessages, code) ? codeMessages[code as ErrorCode] : statuses[status] ?? generic;
+  if (!reason || !Object.hasOwn(reasonMessages, reason)) return fallback;
+  const text = reasonMessages[reason as ErrorReason];
+  function amount(key: string) {
+    const value = details?.[key]?.[0];
+    return value && /^\d+(\.\d+)?$/.test(value) && Number.isFinite(Number(value)) ? numbers.format(Number(value)) : undefined;
+  }
+  switch (reason) {
+    case 'PUNCH_EVIDENCE_REQUIRED':
+    case 'PUNCH_EVIDENCE_REQUIRED_OFF_NETWORK': {
+      const missing = details?.missing ?? [];
+      const evidence = [missing.includes('location') && 'lokasi', missing.includes('photo') && 'foto'].filter(Boolean).join(' dan ');
+      if (!evidence) return text;
+      if (reason === 'PUNCH_EVIDENCE_REQUIRED') return `Presensi memerlukan ${evidence}. Lengkapi bukti tersebut, lalu coba lagi.`;
+      return `Presensi tanpa ${evidence} hanya dapat dilakukan dari jaringan kantor. Sambungkan perangkat ke jaringan kantor, aktifkan izin di setelan peramban, gunakan mesin presensi, atau minta HR memasukkan koreksi manual.`;
+    }
+    case 'FILE_TOO_LARGE': return amount('maxBytes') ? `Berkas terlalu besar. Pilih berkas hingga ${amount('maxBytes')} bita.` : text;
+    case 'DUPLICATE_VALUE': {
+      const field = fields.get(details?.field?.[0] ?? '');
+      return field ? `${field} sudah digunakan. Masukkan nilai lain.` : text;
+    }
+    case 'ATTENDANCE_PERIOD_CLOSED': {
+      const period = details?.period?.[0];
+      return period && /^(0[1-9]|1[0-2])\/\d{4}$/.test(period) ? `Periode presensi ${period} sudah ditutup. Hubungi HR untuk koreksi.` : text;
+    }
+    case 'LEAVE_NOT_ENTITLED': return amount('minServiceMonths') && amount('serviceMonths')
+      ? `Masa kerja Anda ${amount('serviceMonths')} bulan. Jenis cuti ini memerlukan masa kerja minimal ${amount('minServiceMonths')} bulan.` : text;
+    case 'LEAVE_INSUFFICIENT_BALANCE': return amount('available') && amount('requested')
+      ? `Saldo cuti Anda ${amount('available')} hari. Anda mengajukan ${amount('requested')} hari. Kurangi jumlah hari cuti.` : text;
+    default: return text;
+  }
+}
+
+export function fieldMessage(issue: unknown): string {
+  const { code, minimum, maximum, origin, format } = (issue ?? {}) as Record<string, unknown>;
+  const unit = origin === 'number' ? '' : origin === 'array' ? ' pilihan' : ' karakter';
+  if (code === 'too_small' && typeof minimum === 'number') return `Minimal ${numbers.format(minimum)}${unit}`;
+  if (code === 'too_big' && typeof maximum === 'number') return `Maksimal ${numbers.format(maximum)}${unit}`;
+  if (code === 'invalid_format' && format === 'email') return 'Masukkan alamat email yang valid.';
+  if (code === 'invalid_type') return 'Lengkapi isian ini dengan benar.';
+  return 'Periksa kembali isian ini.';
+}
+
+export function fieldMessages(details?: Record<string, unknown[]>) {
+  return Object.fromEntries(Object.entries(details ?? {}).filter(([, issues]) => Array.isArray(issues))
+    .map(([field, issues]) => [field, [...new Set(issues.map(fieldMessage))]]));
+}
+
+const flags = new Map(Object.entries({
+  OFFICE_IP_VERIFIED: 'Presensi dari jaringan kantor', WEB_UNVERIFIED_DEVICE: 'Presensi dari peramban. Keaslian lokasi tidak dapat diverifikasi.',
+  MANUAL_ENTRY: 'Presensi dicatat secara manual', DEVICE_IMPORT_UNVERIFIED: 'Data mesin presensi belum terverifikasi',
+  LOCATION_CONSENT_WITHHELD: 'Tanpa lokasi karena persetujuan lokasi tidak diberikan', NO_LOCATION: 'Lokasi tidak tersedia',
+  OUTSIDE_GEOFENCE: 'Di luar radius lokasi kerja', LOW_GPS_ACCURACY: 'Akurasi lokasi rendah',
+  PHOTO_CONSENT_WITHHELD: 'Tanpa foto karena persetujuan foto tidak diberikan', NO_PHOTO: 'Foto tidak tersedia',
+  CLOCK_SKEW: 'Waktu perangkat berbeda dari waktu pencatatan', MOCK_LOCATION: 'Perangkat melaporkan lokasi simulasi',
+}));
+
+export function flagMessage(code: string) {
+  return flags.get(code) ?? 'Presensi perlu ditinjau.';
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -127,7 +128,7 @@ export default function SalaryStructuresPage() {
             tone: 'ok',
             text: 'Nilai baru berlaku. Nilai sebelumnya ditutup, bukan dihapus — slip lama tetap utuh.',
           }
-        : { tone: 'error', text: json?.error?.message ?? 'Penetapan gagal.' },
+        : { tone: 'error', text: messageFor(apiError(response, json)) },
     );
 
     if (response.ok) {
@@ -210,7 +211,7 @@ export default function SalaryStructuresPage() {
           </div>
 
           {message && (
-            <p
+            <p role={message.tone === 'error' ? 'alert' : 'status'}
               className={`mt-3 rounded-md px-3 py-2 text-sm ${
                 message.tone === 'ok'
                   ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_KINDS } from '@hrms/contracts';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -117,10 +118,7 @@ export default function DocumentsPage() {
       if (fileInput.current) fileInput.current.value = '';
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Unggahan gagal.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response)) });
     }
     setBusy(false);
   }, [api, employeeId, form, load]);
@@ -234,7 +232,7 @@ export default function DocumentsPage() {
       )}
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

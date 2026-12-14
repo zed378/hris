@@ -29,7 +29,7 @@ In order. Each is unblocked today.
 | 5 | `P6-18.1` | OpenAPI coverage test | DONE — test exists and fails with 86 undocumented routes; P6-18.2 adds docs |
 | 6 | `PF-01` | Extract UI components | DONE — shared components verified against `docs/UI-UX/06`; no violations |
 | 7 | `PF-02` | Mobile navigation | Employees on phones are stranded (F6); release gate R1 |
-| 8 | `PF-20` | Indonesian message catalogue in the frontend | Decided 2026-09-14: users must not read the backend's English messages |
+| 8 | `PF-20` | Indonesian message catalogue in the frontend | WIP — manual checks of the ten `UI-UX/04` flows pending |
 | 9 | `PF-04` | Refused state for 402/403 | DONE — six Chrome checks at 360 px |
 | 10 | `P6-24` | English backend messages with reasons | Decided 2026-09-14; `PF-20` needs the reason list |
 | 11 | `P4-08` | Tests for leave approval controls | Two fixed control failures have no regression test |
@@ -249,4 +249,4 @@ In order. Each is unblocked today.
 | PF-17 | Attendance policy page | S | P3 | TODO | — |
 | PF-18 | Mobile-friendly pocket pages | M | P1 | TODO | PF-01, PF-02 |
 | PF-19 | `ANNIVERSARY` warning | S | P3 | TODO | — |
-| PF-20 | Indonesian message catalogue | M | P1 | TODO | PF-01 |
+| PF-20 | Indonesian message catalogue | M | P1 | WIP | PF-01, P6-24 |

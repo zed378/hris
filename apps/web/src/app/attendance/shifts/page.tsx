@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -157,10 +158,7 @@ export default function ShiftsPage() {
         setPolicy((await response.json()) as Policy);
         setPolicyMsg('Tersimpan. Berlaku untuk ketukan berikutnya.');
       } else {
-        const json = (await response.json().catch(() => null)) as
-          | { error?: { message?: string } }
-          | null;
-        setPolicyMsg(json?.error?.message ?? 'Penyimpanan gagal.');
+        setPolicyMsg(messageFor(await readError(response)));
       }
       setPolicyBusy(false);
     },
@@ -200,8 +198,7 @@ export default function ShiftsPage() {
       );
       void loadHolidays();
     } else {
-      const json = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-      setHolidayMsg(json?.error?.message ?? 'Gagal menyimpan hari libur.');
+      setHolidayMsg(messageFor(await readError(response)));
     }
   }, [api, holidayForm, loadHolidays]);
 
@@ -249,8 +246,7 @@ export default function ShiftsPage() {
     if (response.ok) {
       setResult((await response.json()) as GenerateResult);
     } else {
-      const json = (await response.json().catch(() => null)) as { message?: string } | null;
-      setError(json?.message ?? 'Pembangkitan jadwal gagal');
+      setError(messageFor(await readError(response)));
     }
     setBusy(false);
   }, [api, selected, from, to, shiftId, dayOffs, overwrite]);
@@ -468,7 +464,7 @@ export default function ShiftsPage() {
             </label>
 
             {policyMsg && (
-              <p className="text-sm text-slate-600 dark:text-slate-400">{policyMsg}</p>
+              <p role="alert" className="text-sm text-slate-600 dark:text-slate-400">{policyMsg}</p>
             )}
           </div>
         )}
@@ -572,7 +568,7 @@ export default function ShiftsPage() {
         )}
 
         {holidayMsg && (
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{holidayMsg}</p>
+          <p role="alert" className="mt-2 text-sm text-slate-600 dark:text-slate-400">{holidayMsg}</p>
         )}
       </section>
 
@@ -731,7 +727,7 @@ export default function ShiftsPage() {
         </button>
 
         {error && (
-          <p className="mt-3 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+          <p role="alert" className="mt-3 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
             {error}
           </p>
         )}

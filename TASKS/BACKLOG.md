@@ -170,6 +170,10 @@ Found 2026-10-22. `package.json` allows `node >=24`, and on Node 26 `node --expe
 
 ---
 
+### PG-08 — Structured details for Indonesian messages (PF-20)
+
+`PF-09` needs Zod issue codes, origins and bounds per field. The current contract sends English strings. The frontend shows a local field prompt for those strings. Add stable reasons for import parser failures and row errors, device import issues, employee bulk save failures, formula checks and payroll failures. Supply measured values and thresholds alongside attendance flag codes where only prose carries those values. Until then the UI can name the field, action or flag but cannot explain every cause.
+
 ## Deviations
 
 | ID | Plan says | Built | ADR | Status |
@@ -188,6 +192,7 @@ Found 2026-10-22. `package.json` allows `node >=24`, and on Node 26 `node --expe
 | DV-12 | Workbox service worker (`12` Phase 3) | Hand-written `public/sw.js` | ADR-026 | Accepted — verified by `service-worker.test.ts` |
 | DV-13 | Next.js 15 (`12` §3.2) | Next.js 16 | ADR-008 | Accepted |
 | DV-14 | Managed S3-compatible object storage (`12` §3.2) | Local disk behind a `BlobStore` interface | ADR-027 | Accepted — files on the host volume (risk F4) |
+| DV-15 | PF-20 step 6 originally requested raw permission codes | Roles and special access resolve `details.permissions` against the loaded catalogue and omit unknown labels. `UI-UX/13` §4 forbids exposing permission codes. | ADR-035 | Implemented in PF-20 |
 
 ---
 

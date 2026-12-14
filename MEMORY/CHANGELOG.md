@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-14 — PF-20 Indonesian messages (WIP)
+
+The frontend maps API error codes, reasons and attendance flags to Indonesian. Role and special-access refusals use readable permission labels. Added catalogue and client-source checks. The manual flow review remains open.
+
 ### 2026-12-14 — PF-04 refused pages
 
 Tenant pages explain how to activate an unavailable module and offer a way home when access is denied. Concurrent page loads share a session refresh. [Record](./records/2026-12-14-refused-pages.md)

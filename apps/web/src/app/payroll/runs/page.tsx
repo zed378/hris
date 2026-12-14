@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError, readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -144,18 +145,16 @@ export default function PayrollRunsPage() {
         | null;
 
       if (response.ok) {
-        // Kegagalan per karyawan disebut alasannya, bukan diringkas menjadi
-        // "3 gagal". Ringkasan tanpa alasan memaksa HR menebak apa yang salah.
         const gagal = json?.failures ?? [];
         setMessage({
           tone: gagal.length > 0 ? 'error' : 'ok',
           text:
             gagal.length > 0
-              ? `${sukses}, tetapi ${gagal.length} karyawan gagal: ${gagal[0]?.reason ?? ''}`
+              ? `${sukses}, tetapi ${gagal.length} karyawan gagal diproses. Periksa data gaji mereka.`
               : sukses,
         });
       } else {
-        setMessage({ tone: 'error', text: json?.error?.message ?? 'Operasi gagal.' });
+        setMessage({ tone: 'error', text: messageFor(apiError(response, json)) });
       }
 
       setBusy(false);
@@ -177,13 +176,10 @@ export default function PayrollRunsPage() {
       method: 'POST',
       body: JSON.stringify({ periodYear: form.year, periodMonth: form.month, runType: 'MONTHLY' }),
     });
-    const json = (await response.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
     setMessage(
       response.ok
-        ? { tone: 'ok', text: 'Run dibuat. Tekan Hitung untuk memprosesnya.' }
-        : { tone: 'error', text: json?.error?.message ?? 'Run gagal dibuat.' },
+        ? { tone: 'ok', text: 'Proses gaji dibuat. Tekan Hitung untuk melanjutkan.' }
+        : { tone: 'error', text: messageFor(await readError(response)) },
     );
     setBusy(false);
     void load();
@@ -194,7 +190,7 @@ export default function PayrollRunsPage() {
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Proses Penggajian</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Satu run per periode. Menghitung ulang run yang terputus melanjutkan
+          Satu proses gaji per periode. Menghitung ulang proses yang terputus melanjutkan
           dari tempat ia berhenti, tanpa menggandakan slip.
         </p>
       </header>
@@ -204,7 +200,7 @@ export default function PayrollRunsPage() {
       <p className="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
         <strong>Modul ini belum menghitung PPh21 dan BPJS.</strong> Yang dihitung
         hanya komponen yang Anda konfigurasi sendiri. Perhitungan pajak dan iuran
-        menunggu verifikasi ahli payroll beserta uji terhadap slip nyata — sampai
+          menunggu verifikasi ahli penggajian beserta uji terhadap slip nyata — sampai
         itu selesai, hasil di sini belum dapat dipakai sebagai dasar pembayaran.
       </p>
 
@@ -259,12 +255,12 @@ export default function PayrollRunsPage() {
           disabled={busy}
           className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
         >
-          Buat run
+            Buat proses gaji
         </button>
       </section>
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
@@ -292,7 +288,7 @@ export default function PayrollRunsPage() {
                   {rupiah(run.totalNet)}
                 </p>
                 {run.lastError && (
-                  <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">{run.lastError}</p>
+                      <p role="alert" className="mt-1 text-sm text-amber-700 dark:text-amber-300">Proses gaji terhenti. Periksa data gaji, lalu hitung ulang.</p>
                 )}
               </div>
 
@@ -302,7 +298,7 @@ export default function PayrollRunsPage() {
                     STATUS_TONE[run.status] ?? STATUS_TONE['DRAFT']!
                   }`}
                 >
-                  {run.status}
+                  {statusLabel(run.status)}
                 </span>
 
                 {/*

@@ -1,6 +1,6 @@
 # PF-04 refused pages
 
-`usePageSession` captures refused data loads for `AppShell`. Optional data such as dashboard trends and employee names can fail independently. A 402 takes precedence over a concurrent 403. The subscription link uses `core.settings.manage`, the permission checked by the subscription API. Bootstrap exposes permissions without role names.
+`usePageSession` captures refused data loads for `AppShell`. Optional data such as dashboard trends and employee names can fail independently. A 402 takes precedence over a concurrent 403. `RefusedState` takes the subscription link from the `settings.subscription` entry in the session menu. Bootstrap exposes permissions without role names.
 
 Direct navigation initially redirected to login when startup and page requests raced to refresh the session. Concurrent requests now share one pending refresh. The gateway and its permission checks are unchanged.
 

@@ -62,7 +62,7 @@ PII in staging is never stored in plaintext (`../PLAN/17-SECURITY-BASELINE.md` �
   │    └─ refused → continue without; the policy decides
   ├─ tap "Masuk" / "Pulang" → POST /api/attendance/punch { type, coordinates?, photoKey?, dedupeKey }
   │    ├─ 200 accepted → confirmation with time
-  │    ├─ 200 accepted + flags → confirmation + one plain-language message per flag, from the server
+  │    ├─ 200 accepted + flags → confirmation + one Indonesian label per flag code from the frontend
   │    ├─ 200 { duplicate: true } → treated as success
   │    ├─ blocked by policy (BLOCK, or FALLBACK_ONLY off the office network)
   │    │    → message naming what is missing and four ways forward
@@ -144,5 +144,5 @@ For `402`, the page links to `/modules/[code]` and explains how to activate the 
 ```
 email → /accept-invitation?token=…
   ├─ valid → set password (12–128 characters) → account active
-  └─ invalid, expired, or used → "Tautan tidak sah atau sudah kedaluwarsa" (or the server's message)
+  └─ invalid, expired, or used → "Tautan tidak berlaku lagi. Minta tautan baru."
 ```

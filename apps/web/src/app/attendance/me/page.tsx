@@ -1,5 +1,6 @@
 'use client';
 
+import { flagMessage } from '@/lib/messages.ts';
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -24,7 +25,7 @@ interface Punch {
   distanceM: number | null;
   accuracyM: number | null;
   trustScore: number;
-  flags: Array<{ code: string; message: string }>;
+  flags: Array<{ code: string }>;
   review: string;
   hasPhoto: boolean;
 }
@@ -150,7 +151,7 @@ export default function MyAttendancePage() {
               {punch.flags.length > 0 && (
                 <ul className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                   {punch.flags.map((flag) => (
-                    <li key={flag.code}>• {flag.message}</li>
+                    <li key={flag.code}>• {flagMessage(flag.code)}</li>
                   ))}
                 </ul>
               )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -88,10 +89,7 @@ export default function ConsentPage() {
       const json = (await response.json()) as { consents: ConsentState[] };
       setConsents(json.consents);
     } else {
-      const json = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      setError(json?.error?.message ?? 'Persetujuan tidak dapat dimuat.');
+      setError(messageFor(await readError(response)));
     }
     setLoading(false);
   }, [api]);
@@ -103,6 +101,7 @@ export default function ConsentPage() {
   const decide = useCallback(
     async (type: ConsentType, grant: boolean) => {
       setBusy(type);
+      setError(null);
       const response = await api('/api/attendance/consent', {
         method: 'POST',
         body: JSON.stringify({ type, grant }),
@@ -110,6 +109,8 @@ export default function ConsentPage() {
       if (response.ok) {
         const json = (await response.json()) as { consents: ConsentState[] };
         setConsents(json.consents);
+      } else {
+        setError(messageFor(await readError(response)));
       }
       setBusy(null);
     },
@@ -138,7 +139,7 @@ export default function ConsentPage() {
       </p>
 
       {error && (
-        <p className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+        <p role="alert" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
           {error}
         </p>
       )}

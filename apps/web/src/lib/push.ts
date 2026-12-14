@@ -1,3 +1,4 @@
+import { networkMessage } from '@/lib/messages.ts';
 /**
  * Subscribing to Web Push from the client (document 11 §7).
  *
@@ -27,7 +28,7 @@ export type PushOutcome =
         | 'IOS_REQUIRES_INSTALL'
         | 'DENIED'
         | 'FAILED';
-      message: string;
+      text: string;
     };
 
 function isIos(): boolean {
@@ -65,7 +66,7 @@ export async function subscribeToPush(
     return {
       ok: false,
       reason: 'UNSUPPORTED',
-      message: 'This browser does not support notifications.',
+      text: 'Peramban ini tidak mendukung pemberitahuan.',
     };
   }
 
@@ -74,7 +75,7 @@ export async function subscribeToPush(
   // not consume the one chance to ask.
   const info = await api('/api/notifications/subscriptions');
   if (!info.ok) {
-    return { ok: false, reason: 'FAILED', message: 'Could not reach the server.' };
+    return { ok: false, reason: 'FAILED', text: networkMessage };
   }
   const { configured, publicKey } = (await info.json()) as {
     configured: boolean;
@@ -84,7 +85,7 @@ export async function subscribeToPush(
     return {
       ok: false,
       reason: 'NOT_CONFIGURED',
-      message: 'Notifications have not been enabled on this system.',
+      text: 'Pemberitahuan belum diaktifkan. Hubungi pengelola akun perusahaan.',
     };
   }
 
@@ -92,9 +93,8 @@ export async function subscribeToPush(
     return {
       ok: false,
       reason: 'IOS_REQUIRES_INSTALL',
-      message:
-        'On iPhone and iPad, notifications only work after this app is installed ' +
-        'to the Home Screen. Open the Share menu, then "Add to Home Screen".',
+      text:
+        'Di iPhone dan iPad, buka menu Bagikan, lalu pilih Tambahkan ke Layar Utama untuk menerima pemberitahuan.',
     };
   }
 
@@ -103,8 +103,8 @@ export async function subscribeToPush(
     return {
       ok: false,
       reason: 'DENIED',
-      message:
-        'Notification permission was denied. Re-enable it through the site settings in your browser.',
+      text:
+        'Izin pemberitahuan belum diberikan. Aktifkan izin di setelan situs pada peramban Anda.',
     };
   }
 
@@ -132,12 +132,12 @@ export async function subscribeToPush(
     });
 
     if (!response.ok) {
-      return { ok: false, reason: 'FAILED', message: 'Subscription failed to save.' };
+      return { ok: false, reason: 'FAILED', text: 'Pengaturan pemberitahuan gagal disimpan. Coba lagi.' };
     }
 
     return { ok: true, endpoint: subscription.endpoint };
   } catch {
-    return { ok: false, reason: 'FAILED', message: 'Notification subscription failed.' };
+    return { ok: false, reason: 'FAILED', text: 'Pemberitahuan gagal diaktifkan. Coba lagi.' };
   }
 }
 

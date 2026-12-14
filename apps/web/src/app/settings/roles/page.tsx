@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError, permissionLabel, moduleLabels } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -87,18 +88,15 @@ export default function RolesPage() {
     if (response.ok) {
       setMessage({
         tone: 'ok',
-        text: `Izin peran "${editing.name}" disimpan. Berlaku seketika bagi ${editing.userCount} pengguna.`,
+        text: `Hak akses peran "${editing.name}" disimpan. Perubahan langsung berlaku bagi ${editing.userCount} pengguna.`,
       });
       setEditing(null);
       void load();
     } else {
-      const json = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setMessage({ tone: 'error', text: json?.error?.message ?? 'Penyimpanan gagal.' });
+      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
     }
     setBusy(false);
-  }, [api, draft, editing, load]);
+  }, [api, catalog, draft, editing, load]);
 
   return (
     <AppShell refusal={refusal}>
@@ -110,7 +108,7 @@ export default function RolesPage() {
       </p>
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mt-4 rounded-md px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
@@ -132,14 +130,13 @@ export default function RolesPage() {
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-medium">{role.name}</span>
-                <span className="font-mono text-xs text-slate-500">{role.code}</span>
                 {role.isSystem && (
                   <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     bawaan
                   </span>
                 )}
                 <span className="text-sm text-slate-500">
-                  {role.permissions.length} izin · {role.userCount} pengguna
+                  {role.permissions.length} hak akses · {role.userCount} pengguna
                 </span>
                 {canManage && (
                   <button
@@ -157,7 +154,7 @@ export default function RolesPage() {
 
       {editing && (
         <section className="mt-8 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
-          <h2 className="text-lg font-medium">Izin untuk &ldquo;{editing.name}&rdquo;</h2>
+          <h2 className="text-lg font-medium">Hak akses untuk &ldquo;{editing.name}&rdquo;</h2>
 
           {/*
             Peringatan ini muncul karena perubahannya berlaku seketika dan
@@ -174,7 +171,7 @@ export default function RolesPage() {
             {perModule.map(([moduleCode, permissions]) => (
               <div key={moduleCode}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  {moduleCode}
+                  {moduleLabels.get(moduleCode) ?? 'Modul lain'}
                 </p>
                 <div className="mt-1 grid gap-1 sm:grid-cols-2">
                   {permissions.map((permission) => (
@@ -196,10 +193,7 @@ export default function RolesPage() {
                         className="mt-1"
                       />
                       <span>
-                        {permission.description ?? permission.code}
-                        <span className="block font-mono text-xs text-slate-400">
-                          {permission.code}
-                        </span>
+                        {permissionLabel(permission) ?? 'Hak akses tanpa nama'}
                       </span>
                     </label>
                   ))}

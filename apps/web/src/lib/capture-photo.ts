@@ -36,7 +36,7 @@ export class CaptureError extends Error {
  */
 export async function compressImage(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
-    throw new CaptureError('Image could not be read', 'failed');
+    throw new CaptureError('Foto tidak dapat dibaca. Ambil foto baru.', 'failed');
   });
 
   const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
@@ -48,7 +48,7 @@ export async function compressImage(file: File): Promise<Blob> {
   canvas.height = height;
 
   const context = canvas.getContext('2d');
-  if (!context) throw new CaptureError('Device does not support image processing', 'unavailable');
+  if (!context) throw new CaptureError('Perangkat Anda tidak mendukung pengolahan foto.', 'unavailable');
 
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
@@ -58,7 +58,7 @@ export async function compressImage(file: File): Promise<Blob> {
       (blob) =>
         blob
           ? resolve(blob)
-          :           reject(new CaptureError('Photo compression failed', 'failed')),
+          :           reject(new CaptureError('Ukuran foto tidak dapat diperkecil. Ambil foto baru.', 'failed')),
       'image/jpeg',
       JPEG_QUALITY,
     );
@@ -87,7 +87,7 @@ export function openCamera(): Promise<File> {
     input.onchange = () => {
       const file = input.files?.[0];
       if (file) resolve(file);
-      else reject(new CaptureError('No photo selected', 'failed'));
+      else reject(new CaptureError('Anda belum memilih foto.', 'failed'));
     };
 
     // The browser does not signal when the dialog is closed without choosing. What

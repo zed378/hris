@@ -1,5 +1,6 @@
 'use client';
 
+import { flagMessage, messageFor, punchSources, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -26,7 +27,7 @@ interface FlaggedPunch {
   distanceM: number | null;
   accuracyM: number | null;
   trustScore: number;
-  flags: Array<{ code: string; message: string }>;
+  flags: Array<{ code: string }>;
   hasPhoto: boolean;
   employee: { id: string; employeeNumber: string; fullName: string } | null;
 }
@@ -44,6 +45,7 @@ export default function ReviewPage() {
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ id: string; text: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,6 +68,7 @@ export default function ReviewPage() {
       if (reason.length < 4) return;
 
       setBusy(punchId);
+      setFailure(null);
       const response = await api('/api/attendance/review', {
         method: 'POST',
         body: JSON.stringify({ punchId, approve, reason }),
@@ -73,6 +76,8 @@ export default function ReviewPage() {
       if (response.ok) {
         setPunches((rows) => rows.filter((row) => row.id !== punchId));
         setStats((s) => (s ? { ...s, pending: s.pending - 1 } : s));
+      } else {
+        setFailure({ id: punchId, text: messageFor(await readError(response)) });
       }
       setBusy(null);
     },
@@ -141,7 +146,7 @@ export default function ReviewPage() {
                 </p>
                 <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                   {punch.type === 'IN' ? 'Masuk' : 'Pulang'} ·{' '}
-                  {new Date(punch.punchedAt).toLocaleString('id-ID')} · {punch.source}
+                  {new Date(punch.punchedAt).toLocaleString('id-ID')} · {punchSources.get(punch.source) ?? 'Sumber belum diketahui'}
                   {punch.site && ` · ${punch.site}`}
                 </p>
               </div>
@@ -161,10 +166,11 @@ export default function ReviewPage() {
                 "1,2 km dari lokasi kerja" dapat. */}
             <ul className="mt-3 space-y-1 text-sm text-amber-700 dark:text-amber-300">
               {punch.flags.map((flag) => (
-                <li key={flag.code}>• {flag.message}</li>
+                <li key={flag.code}>• {flagMessage(flag.code)}</li>
               ))}
             </ul>
 
+            {failure?.id === punch.id && <p role="alert">{failure.text}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <input
                 value={note[punch.id] ?? ''}

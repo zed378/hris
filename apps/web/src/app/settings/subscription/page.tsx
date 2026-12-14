@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -101,7 +102,7 @@ export default function SubscriptionPage() {
         // perubahan langganan tercermin di UI dalam sepuluh detik.
         await refresh();
       } else {
-        setMessage({ tone: 'error', text: json?.error?.message ?? 'Perubahan gagal.' });
+        setMessage({ tone: 'error', text: messageFor(apiError(response, json)) });
       }
 
       setBusy(null);
@@ -150,7 +151,7 @@ export default function SubscriptionPage() {
       </p>
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

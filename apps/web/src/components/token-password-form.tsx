@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldMessage, messageFor, readError } from '@/lib/messages.ts';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 /**
@@ -104,10 +105,7 @@ export function TokenPasswordForm(props: TokenPasswordFormProps & { token: strin
       props.onSuccess?.(body);
       setDone(true);
     } else {
-      const body = (await response.json().catch(() => null)) as
-        | { error?: { message?: string } }
-        | null;
-      setError(body?.error?.message ?? 'Tautan tidak sah atau sudah kedaluwarsa');
+      setError(messageFor(await readError(response)));
     }
     setBusy(false);
   }
@@ -136,7 +134,7 @@ export function TokenPasswordForm(props: TokenPasswordFormProps & { token: strin
               tooShort ? 'text-red-600 dark:text-red-400' : 'text-slate-400'
             }`}
           >
-            Minimal {MIN_LENGTH} karakter
+            {fieldMessage({ code: 'too_small', minimum: MIN_LENGTH })}
             {password.length > 0 && ` — saat ini ${password.length}`}
           </span>
         </label>

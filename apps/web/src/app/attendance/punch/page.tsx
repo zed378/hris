@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError, flagMessage } from '@/lib/messages.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -36,13 +37,14 @@ interface GeoState {
   latitude: number | null;
   longitude: number | null;
   accuracyM: number | null;
-  message: string | null;
+  notice: string | null;
 }
 
 interface PunchOutcome {
   queued: boolean;
+  refusalText?: string;
   trustScore?: number;
-  flags?: Array<{ code: string; message: string }>;
+  flags?: Array<{ code: string }>;
   needsReview?: boolean;
 }
 
@@ -54,7 +56,7 @@ export default function PunchPage() {
     latitude: null,
     longitude: null,
     accuracyM: null,
-    message: null,
+    notice: null,
   });
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
@@ -65,6 +67,7 @@ export default function PunchPage() {
   const [storageWarning, setStorageWarning] = useState(false);
   const [photo, setPhoto] = useState<{ key: string; preview: string } | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   /**
    * The Personal Data Protection Act consent in force for this user.
@@ -170,11 +173,11 @@ export default function PunchPage() {
 
   const askLocation = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeo((g) => ({ ...g, status: 'unavailable', message: 'Perangkat tidak mendukung lokasi' }));
+      setGeo((g) => ({ ...g, status: 'unavailable', notice: 'Perangkat tidak mendukung lokasi' }));
       return;
     }
 
-    setGeo((g) => ({ ...g, status: 'asking', message: null }));
+    setGeo((g) => ({ ...g, status: 'asking', notice: null }));
     navigator.geolocation.getCurrentPosition(
       (position) =>
         setGeo({
@@ -182,7 +185,7 @@ export default function PunchPage() {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
           accuracyM: Math.round(position.coords.accuracy),
-          message: null,
+          notice: null,
         }),
       (error) =>
         setGeo({
@@ -190,7 +193,7 @@ export default function PunchPage() {
           latitude: null,
           longitude: null,
           accuracyM: null,
-          message:
+          notice:
             error.code === error.PERMISSION_DENIED
               ? 'Izin lokasi ditolak'
               : 'Lokasi tidak dapat dibaca saat ini',
@@ -215,6 +218,7 @@ export default function PunchPage() {
    */
   const takePhoto = useCallback(async () => {
     setPhotoBusy(true);
+    setPhotoError(null);
     try {
       const file = await openCamera();
       const compressed = await compressImage(file);
@@ -226,6 +230,8 @@ export default function PunchPage() {
       if (response.ok) {
         const { key } = (await response.json()) as { key: string };
         setPhoto({ key, preview: URL.createObjectURL(compressed) });
+      } else {
+        setPhotoError(messageFor(await readError(response)));
       }
     } catch {
       // The camera dialog was closed or the image could not be read. Not an
@@ -272,16 +278,16 @@ export default function PunchPage() {
         if (response.ok) {
           const body = (await response.json()) as {
             trustScore: number;
-            flags: Array<{ code: string; message: string }>;
+            flags: Array<{ code: string }>;
             needsReview: boolean;
           };
-          setOutcome({ queued: false, ...body });
+          setOutcome({ queued: false, trustScore: body.trustScore, flags: body.flags, needsReview: body.needsReview });
         } else {
           // A failure while online still enters the queue. A server having
           // trouble is no reason to lose somebody's attendance.
           await enqueuePunch(item);
           await refreshQueue();
-          setOutcome({ queued: true });
+          setOutcome({ queued: true, refusalText: messageFor(await readError(response)) });
         }
       } catch {
         await enqueuePunch(item);
@@ -390,7 +396,7 @@ export default function PunchPage() {
             // lower trust score and an HR review — and that is said plainly
             // rather than hidden.
             <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-              {geo.message}. Anda tetap dapat melakukan presensi, tetapi catatannya
+              {geo.notice}. Anda tetap dapat melakukan presensi, tetapi catatannya
               akan ditandai untuk diperiksa HR.
             </p>
           )}
@@ -445,6 +451,7 @@ export default function PunchPage() {
               </button>
             </>
           ) : null}
+          {photoError && <p role="alert">{photoError}</p>}
         </section>
 
         {consent && consent.pending.length > 0 && (
@@ -481,6 +488,7 @@ export default function PunchPage() {
             {outcome.queued ? (
               <>
                 <p className="font-medium">Presensi tersimpan di perangkat</p>
+                {outcome.refusalText && <p role="alert">{outcome.refusalText}</p>}
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Akan terkirim otomatis saat jaringan tersedia. Jam presensi yang
                   tercatat adalah jam Anda menekan tombol, bukan jam pengiriman.
@@ -500,7 +508,7 @@ export default function PunchPage() {
                 {outcome.flags && outcome.flags.length > 0 && (
                   <ul className="mt-2 space-y-1 text-sm text-amber-700 dark:text-amber-300">
                     {outcome.flags.map((flag) => (
-                      <li key={flag.code}>• {flag.message}</li>
+                      <li key={flag.code}>• {flagMessage(flag.code)}</li>
                     ))}
                   </ul>
                 )}

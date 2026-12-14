@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -120,10 +121,7 @@ export default function ApprovalsPage() {
         });
         setRequests((rows) => rows.filter((row) => row.id !== request.id));
       } else {
-        const json = (await response.json().catch(() => null)) as {
-          error?: { message?: string };
-        } | null;
-        setMessage({ tone: 'error', text: json?.error?.message ?? 'Keputusan gagal disimpan.' });
+        setMessage({ tone: 'error', text: messageFor(await readError(response)) });
         // Muat ulang: kegagalan hampir selalu berarti orang lain sudah
         // memutuskannya, dan barisnya tidak lagi milik kotak masuk ini.
         void load();
@@ -181,7 +179,7 @@ export default function ApprovalsPage() {
       )}
 
       {message && (
-        <p
+        <p role={message.tone === 'error' ? 'alert' : 'status'}
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'

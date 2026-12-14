@@ -1,5 +1,6 @@
 'use client';
 
+import { readError } from '@/lib/messages.ts';
 import {
   createContext,
   useCallback,
@@ -49,27 +50,7 @@ interface SessionState {
 
 const SessionContext = createContext<SessionState | null>(null);
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-
-async function readError(response: Response): Promise<ApiError> {
-  const body = (await response.json().catch(() => null)) as
-    | { error?: { code?: string; message?: string } }
-    | null;
-  return new ApiError(
-    response.status,
-    body?.error?.code ?? 'UNKNOWN',
-    body?.error?.message ?? 'An error occurred',
-  );
-}
+export { ApiError } from './messages.ts';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const accessToken = useRef<string | null>(null);

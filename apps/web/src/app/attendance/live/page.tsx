@@ -1,5 +1,6 @@
 'use client';
 
+import { punchSources } from '@/lib/messages.ts';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -257,7 +258,7 @@ export default function LivePage() {
                       </span>
                     </td>
                     <td className="px-3 py-2">{JENIS[punch.type] ?? punch.type}</td>
-                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{punch.source}</td>
+                    <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{punchSources.get(punch.source) ?? 'Sumber belum diketahui'}</td>
                     <td className="px-3 py-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${

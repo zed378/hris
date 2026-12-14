@@ -1,5 +1,6 @@
 'use client';
 
+import { messageFor, networkMessage } from '@/lib/messages.ts';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -27,10 +28,7 @@ export default function LoginPage() {
       await login({ tenantCode, email, password });
       router.replace('/');
     } catch (caught) {
-      // Pesan galat sengaja diteruskan apa adanya dari server. Server sudah
-      // menyamakan seluruh kegagalan kredensial menjadi satu pesan; menambah
-      // tafsiran di sini berisiko mengembalikan perbedaan yang sengaja dihapus.
-      setError(caught instanceof ApiError ? caught.message : 'Tidak dapat terhubung ke server');
+      setError(caught instanceof ApiError ? messageFor(caught) : networkMessage);
     } finally {
       setBusy(false);
     }
