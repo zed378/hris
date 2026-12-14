@@ -80,7 +80,7 @@ Retrospective IDs (`00-TASK-CONVENTIONS.md` §1).
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | WIP — GitHub rejected the first workflow; repaired file awaits a hosted run. [Record](../MEMORY/records/2026-12-14-p0-09-ci-workflow.md) |
 | **Priority** | **P0** |
 | **Depends on** | — |
 | **Plan refs** | `docs/PLAN/16` §4, `docs/PLAN/12` Phase 1 DoD (CI gates), `docs/SECURITY/02` §18, risk F2 |

@@ -2,8 +2,8 @@
 
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
-**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19`, `PF-06` DONE; `PF-20`, `PF-03` and `PF-07` WIP (browser checks pending)
-**Overall**: 95 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 18 since
+**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19`, `PF-06` DONE; `PF-20`, `PF-03` and `PF-07` WIP; `P0-09` reopened, GitHub had rejected the workflow (browser checks pending)
+**Overall**: 94 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 17 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -41,7 +41,7 @@ In order. Each is unblocked today.
 
 | Phase | Tasks | Done | Status |
 |---|---|---|---|
-| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 14 | 7 | **Open** — spikes, discovery, CI, staging never done |
+| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 14 | 6 | **Open** — spikes, discovery, CI, staging never done |
 | [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 18 | 15 | Delivered; CI gates local only; no error tracking or uptime check |
 | [2 — Employees](./PHASE-2-EMPLOYEES.md) | 10 | 8 | Delivered; **Gate A untested**; unmask audit missing |
 | [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 19 | 14 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
@@ -66,7 +66,7 @@ In order. Each is unblocked today.
 | P0-06 | `pnpm verify` | — | — | DONE (retro) | — |
 | P0-07 | Interview five HR practitioners | M | P1 | TODO | people |
 | P0-08 | Collect real artefacts | M | P1 | TODO | P0-07 |
-| P0-09 | CI pipeline | M | **P0** | DONE | — |
+| P0-09 | CI pipeline | M | **P0** | WIP | — |
 | P0-10 | Staging environment | L | P1 | TODO | a host (operator action) |
 | P0-11 | Spike S2: import at 5,000 rows | S | P3 | TODO | — |
 | P0-12 | Spike S3: 100,000 concurrent transactions | M | P2 | TODO | — |

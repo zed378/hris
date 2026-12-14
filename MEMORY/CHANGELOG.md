@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-14 — P0-09 CI workflow repaired (reopened)
+
+GitHub had rejected the workflow file, so no CI job ever ran. The repaired file passes actionlint. Hosted runs, failing-PR checks and branch protection remain open. [Record](./records/2026-12-14-p0-09-ci-workflow.md)
+
 ### 2026-12-14 — PF-06 focus visibility, PF-07 page titles (PF-07 WIP)
 
 Links and controls show a focus outline, the tenant shell starts with a skip link, and the main navigation is labelled. Every page sets its own title and receives focus on its heading after navigation. The screen reader check remains open. [Record](./records/2026-12-14-pf-06-pf-07-accessibility.md)

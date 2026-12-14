@@ -92,7 +92,7 @@ Stated so that a green `pnpm verify` is not read as more than it is.
 | Real Android and iPhone devices (`12` spike S4) | Permissions, indoor GPS, iOS queue eviction unverified | Blocked on devices |
 | Load and latency | The p95 target in `12` §11 is unmeasured | `18-PERFORMANCE-AND-CAPACITY.md` |
 | Proxy routing rules (`ops/proxy`) | Only `nginx -t` syntax is checked | `TASKS/` |
-| Container image builds | `Dockerfile.auth` built once by hand | `TASKS/` |
+| GitHub merge gates and image builds | Run 49300710539 started no jobs. The repaired workflow still needs a hosted run, three image builds and failing PR checks. | P0-09 |
 | OpenAPI route coverage | 14 of 100 routes documented; no test | `TASKS/BACKLOG.md` |
 | Payroll golden regression (30 real payslips) | Cannot exist before Gate C | Gate C |
 | `X-Forwarded-For` spoofing | Undetected by any test, which is how it survived | `SECURITY/02` §4 |
