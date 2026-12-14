@@ -63,7 +63,7 @@ Assessed 2026-09-13.
 | # | Risk | Why controlled | What would reopen it |
 |---|---|---|---|
 | R4 | Cross-tenant data leak | FORCE RLS, `NOBYPASSRLS`, composite FKs, per-tenant channels, tests | A new table without RLS; a runtime role granted ownership |
-| **F2** | **CI enforcement is unverified** | GitHub rejected run 49300710539. The revised `.github/workflows/ci.yml` passed actionlint and selected local checks (P0-09, 2026-12-14). | Confirm all four jobs on GitHub, require them on `main` and demonstrate rejection of the three failing PRs in P0-09. |
+| **F2** | **CI enforcement is unverified** | In run 49305734387, broker passed, verify and audit failed, and images was skipped (P0-09, 2026-12-14). | Confirm all four jobs on GitHub, require them on `main` and demonstrate rejection of the three failing PRs in P0-09. |
 | R15 | `X-Tenant-ID` trusted without the token | Header only confirms; `TENANT_MISMATCH` test | A route not going through `defineRoute` |
 | R16 / S2 | Stale entitlement or permission cache | Access version in the key; tenant generation | Caching keyed without the version |
 | R19 | Accidental tenant purge | No purge path exists | Building one |

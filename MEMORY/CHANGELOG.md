@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-14 — Vulnerable dependencies updated, CI seeds its database
+
+All 57 advisories from the first hosted audit are closed by updates within current major versions and one override. CI seeds the module catalogue that the auth tests need. [Record](./records/2026-12-14-p0-09-ci-workflow.md)
+
 ### 2026-12-14 — P0-09 CI workflow repaired (reopened)
 
 GitHub had rejected the workflow file, so no CI job ever ran. The repaired file passes actionlint. Hosted runs, failing-PR checks and branch protection remain open. [Record](./records/2026-12-14-p0-09-ci-workflow.md)

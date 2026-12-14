@@ -55,6 +55,8 @@ jobs:
           docker exec -i "${{ job.services.postgres.id }}" \
             psql -v ON_ERROR_STOP=1 -U hrms_owner -d hrms < ops/initdb/01-roles.sql
       - run: pnpm db:migrate
+      - name: Seed the module catalogue without printing demo credentials
+        run: pnpm db:seed > /dev/null
 
       - name: Generate disposable keys for both planes
         run: |

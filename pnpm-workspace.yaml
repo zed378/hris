@@ -2,6 +2,10 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+overrides:
+  # Prisma 7.10.1 still pins effect 3.20.0, affected by GHSA-7589-6fvf-x4pw.
+  '@prisma/config@7.10.1>effect': 3.22.1
+
 # Hanya paket di bawah ini yang boleh menjalankan skrip saat instalasi. Sisanya
 # diblokir secara default — pagar rantai pasok yang murah untuk tim tanpa
 # security engineer (docs/PLAN/12 §3.4). Menambah baris di sini adalah keputusan sadar.

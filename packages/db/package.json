@@ -20,16 +20,16 @@
   "dependencies": {
     "@hrms/contracts": "workspace:*",
     "@hrms/observability": "workspace:*",
-    "@prisma/adapter-pg": "^7.9.1",
-    "@prisma/client": "^7.9.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "pg": "^8.23.0"
   },
   "devDependencies": {
     "@node-rs/argon2": "^2.1.0",
     "@types/pg": "^8.21.0",
     "dotenv": "^17.2.4",
-    "prisma": "^7.9.1",
-    "vitest": "^4.1.10"
+    "prisma": "^7.10.1",
+    "vitest": "^4.1.12"
   },
   "prisma": {
     "seed": "node --experimental-transform-types prisma/seed.ts"
