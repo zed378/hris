@@ -103,10 +103,15 @@ export async function dequeuePunch(dedupeKey: string): Promise<void> {
 export interface FlushResult {
   sent: number;
   failed: number;
+  refused: number;
   /** The current user's punches still held. */
   remaining: number;
   /** Punches belonging to another user on the same device. */
   otherUsers: number;
+}
+
+export function canRetryPunch(status: number): boolean {
+  return status === 401 || status === 429 || status >= 500;
 }
 
 /**
@@ -134,6 +139,7 @@ export async function flushQueue(
   const queue = await queuedPunches();
   let sent = 0;
   let failed = 0;
+  let refused = 0;
 
   for (const punch of queue) {
     // Someone else's — skipped silently, and not counted as a failure. It is not
@@ -151,7 +157,7 @@ export async function flushQueue(
 
       // 401 and 429 are temporary: a session can be refreshed, a rate limit will
       // ease. The punch stays in the queue.
-      if (response.status === 401 || response.status === 429 || response.status >= 500) {
+      if (canRetryPunch(response.status)) {
         failed += 1;
         await enqueuePunch({ ...punch, attempts: punch.attempts + 1 });
         continue;
@@ -159,6 +165,7 @@ export async function flushQueue(
 
       // The rest are permanent — data the server will never accept.
       await dequeuePunch(punch.dedupeKey);
+      refused += 1;
       failed += 1;
     } catch {
       // The network is still down. Leave it in the queue.
@@ -171,6 +178,7 @@ export async function flushQueue(
   return {
     sent,
     failed,
+    refused,
     // Only the current user's are counted. An "3 unsent" indicator that actually
     // belongs to the previous shift's colleague would make someone wait for
     // something that will never be sent for them.

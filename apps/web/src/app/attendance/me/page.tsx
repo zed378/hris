@@ -162,6 +162,8 @@ export default function MyAttendancePage() {
                   Menunggu tinjauan HR. Presensi ini tetap tercatat.
                 </p>
               )}
+              {punch.review === 'APPROVED' && <p className="mt-1 text-sm">Disetujui HR</p>}
+              {punch.review === 'REJECTED' && <p className="mt-1 text-sm">Ditolak HR</p>}
             </div>
           ))}
         </div>

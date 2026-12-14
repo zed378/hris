@@ -103,7 +103,7 @@ export default function DeviceImportPage() {
       <header className="mb-5">
         <h1 className="text-xl font-semibold">Impor Mesin Absensi</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Unggah berkas ekspor dari mesin fingerprint atau face recognition. Kolom
+          Unggah berkas dari mesin pemindai sidik jari atau pengenal wajah. Kolom
           dikenali otomatis — PIN, User ID, atau NIK untuk karyawan; DateTime, atau
           Tanggal dan Jam terpisah, untuk waktunya.
         </p>

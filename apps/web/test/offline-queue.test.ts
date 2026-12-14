@@ -74,6 +74,14 @@ function punch(ownerUserId: string, dedupeKey: string): QueuedPunch {
 }
 
 describe('antrean luring tidak mengirim ketukan atas nama orang lain', () => {
+  it('distinguishes policy refusals from punches waiting for retry', async () => {
+    store.clear();
+    for (const key of ['400', '401', '429', '503']) store.set(key, punch('user-A', key));
+    const result = await flushQueue(async (item) => new Response(null, { status: Number(item.dedupeKey) }), 'user-A');
+    expect(result).toMatchObject({ refused: 1, remaining: 3, sent: 0 });
+    expect([...store.keys()].sort()).toEqual(['401', '429', '503']);
+  });
+
   it('hanya mengirim ketukan milik pengguna yang sedang masuk', async () => {
     store.clear();
     store.set('a1', punch('user-A', 'a1'));

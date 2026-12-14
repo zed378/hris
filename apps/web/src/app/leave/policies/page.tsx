@@ -1,7 +1,7 @@
 'use client';
 
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, readError } from '@/lib/messages.ts';
+import { leaveLedgerNote, messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -363,7 +363,9 @@ export default function LeavePoliciesPage() {
                         {row.days > 0 ? '+' : ''}
                         {row.days}
                       </td>
-                      <td className="py-1.5 text-slate-500 dark:text-slate-400">{row.note}</td>
+                      <td className="py-1.5 text-slate-500 dark:text-slate-400">
+                        {leaveLedgerNote(row.entryType, row.note)}
+                      </td>
                     </tr>
                   ))}
                   {ledger.length === 0 && (

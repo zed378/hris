@@ -51,23 +51,22 @@ const TEKS: Record<
       'Disimpan bersama catatan presensinya. Tidak diambil di latar belakang — ' +
       'hanya pada detik Anda menekan tombol, tidak pernah di waktu lain.',
     bilaDitolak:
-      'Presensi Anda tetap tercatat, tanpa koordinat. Catatannya akan menunjukkan ' +
-      'bahwa lokasi tidak disertakan atas permintaan Anda, dan itu bukan pelanggaran.',
+      'Lokasi tidak diambil. Jika lokasi diwajibkan, hubungi HR untuk cara presensi lain.',
   },
   PHOTO: {
     judul: 'Foto swafoto saat presensi',
     apa: 'Satu foto wajah yang diambil kamera depan pada saat presensi.',
     tujuan:
       'Memastikan yang melakukan presensi adalah Anda sendiri. Foto tidak dipakai ' +
-      'untuk pengenalan wajah otomatis maupun disimpan sebagai template biometrik.',
+      'untuk pengenalan wajah otomatis maupun disimpan sebagai pola biometrik.',
     retensi:
       'Dihapus otomatis setelah 90 hari. Catatan presensinya tetap utuh — yang ' +
       'hilang hanya fotonya. Data lokasi di dalam foto (EXIF) dibuang sebelum disimpan.',
     bilaDitolak:
-      'Presensi Anda tetap tercatat, tanpa foto. Kamera tidak akan diminta sama sekali.',
+      'Kamera tidak akan diminta. Jika foto diwajibkan, hubungi HR untuk cara presensi lain.',
   },
   BIOMETRIC: {
-    judul: 'Template biometrik wajah',
+    judul: 'Pola biometrik wajah',
     apa: 'Representasi matematis wajah Anda untuk pencocokan otomatis.',
     tujuan: 'Belum digunakan pada sistem ini.',
     retensi: 'Belum berlaku.',
@@ -133,9 +132,8 @@ export default function ConsentPage() {
           Ketakutan kehilangan hak absen adalah alasan paling umum orang
           menyetujui sesuatu yang tidak ia inginkan. */}
       <p className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-        <strong>Menolak tidak menghalangi Anda melakukan presensi.</strong> Semua
-        butir di bawah ini bersifat sukarela. Presensi Anda tetap tercatat dan tetap
-        dihitung, dengan bukti seadanya yang Anda izinkan.
+        <strong>Persetujuan Anda bersifat sukarela.</strong> Sesuai kebijakan perusahaan,
+        presensi tanpa lokasi atau foto dapat ditinjau HR atau ditolak.
       </p>
 
       {error && (

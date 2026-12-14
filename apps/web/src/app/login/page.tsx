@@ -38,7 +38,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">HRMS</h1>
+          <h1 data-page-title="Masuk" className="text-2xl font-semibold tracking-tight">HRMS</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Masuk ke akun perusahaan Anda
           </p>

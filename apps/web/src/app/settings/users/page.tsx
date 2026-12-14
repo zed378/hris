@@ -301,7 +301,7 @@ export default function UsersPage() {
                   <td className="py-2 pr-6">{user.fullName}</td>
                   <td className="py-2 pr-6 text-slate-500">{user.email}</td>
                   <td className="py-2 pr-6">
-                    {user.roles.length > 0 ? user.roles.join(', ') : '—'}
+                    {user.roles.map((code) => roles.find((role) => role.code === code)?.name ?? 'Peran lain').join(', ') || '—'}
                   </td>
                   <td className="py-2 pr-6">
                     <span

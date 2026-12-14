@@ -6,6 +6,7 @@ import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
 import { compressImage, openCamera } from '@/lib/capture-photo.ts';
 import {
+  canRetryPunch,
   enqueuePunch,
   flushQueue,
   queuedPunches,
@@ -20,10 +21,7 @@ import {
  * that punching in must not fail because of things outside an employee's
  * control:
  *
- * 1. **A denied location permission breaks nothing.** The punch can still be
- *    sent, only with a lower trust score and flagged for HR review (P14).
- *    Forcing the permission would leave someone who refuses — for a legitimate
- *    reason — unable to work.
+ * 1. The company policy decides whether a punch without location is accepted.
  *
  * 2. **With no signal, the punch is queued.** Not failed, not lost.
  *
@@ -85,8 +83,8 @@ export default function PunchPage() {
 
   const refreshQueue = useCallback(async () => {
     const items = await queuedPunches().catch(() => []);
-    if (mounted.current) setQueued(items.length);
-  }, []);
+    if (mounted.current) setQueued(items.filter((item) => item.ownerUserId === bootstrap?.user.id).length);
+  }, [bootstrap?.user.id]);
 
   const send = useCallback(
     (punch: QueuedPunch) =>
@@ -114,6 +112,11 @@ export default function PunchPage() {
     if (result && mounted.current) {
       setQueued(result.remaining);
       setOtherUsersQueued(result.otherUsers);
+      if (result.refused) {
+        setOutcome({ queued: false, refusalText: `${result.refused} presensi tidak diterima. Periksa riwayat presensi dan hubungi HR.` });
+      } else if (result.sent && !result.remaining) {
+        setOutcome((current) => current?.queued ? null : current);
+      }
     }
   }, [send, bootstrap?.user.id]);
 
@@ -243,6 +246,7 @@ export default function PunchPage() {
 
   const punch = useCallback(
     async (type: 'IN' | 'OUT') => {
+      if (!bootstrap) return;
       setBusy(true);
       setOutcome(null);
 
@@ -250,7 +254,7 @@ export default function PunchPage() {
         // The owner marker. The queue survives a logout, and without this
         // someone's punch could be sent on behalf of the next user to log in on
         // the same device — see `offline-queue.ts`.
-        ownerUserId: bootstrap?.user.id ?? 'anonim',
+        ownerUserId: bootstrap.user.id,
         // Generated on the client BEFORE sending. This is what stops a resend
         // from the queue duplicating the punch.
         dedupeKey: crypto.randomUUID(),
@@ -282,6 +286,8 @@ export default function PunchPage() {
             needsReview: boolean;
           };
           setOutcome({ queued: false, trustScore: body.trustScore, flags: body.flags, needsReview: body.needsReview });
+        } else if (!canRetryPunch(response.status)) {
+          setOutcome({ queued: false, refusalText: messageFor(await readError(response)) });
         } else {
           // A failure while online still enters the queue. A server having
           // trouble is no reason to lose somebody's attendance.
@@ -301,7 +307,7 @@ export default function PunchPage() {
       setPhoto(null);
       setBusy(false);
     },
-    [geo, photo, refreshQueue, send],
+    [bootstrap, geo, photo, refreshQueue, send],
   );
 
   return (
@@ -314,8 +320,7 @@ export default function PunchPage() {
 
         {!online && (
           <p className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-            Tidak ada koneksi. Presensi tetap dapat dilakukan dan akan terkirim
-            otomatis saat jaringan pulih.
+            Tidak ada koneksi. Aplikasi akan mencoba mengirim presensi saat jaringan pulih.
           </p>
         )}
 
@@ -371,7 +376,7 @@ export default function PunchPage() {
               <a href="/attendance/consent" className="text-brand-600 underline">
                 Persetujuan Data Presensi
               </a>
-              . Presensi Anda tetap tercatat.
+              .
             </p>
           )}
 
@@ -392,12 +397,9 @@ export default function PunchPage() {
           )}
 
           {consent?.location && (geo.status === 'denied' || geo.status === 'unavailable') && (
-            // A denied permission does NOT block the punch. All that happens is a
-            // lower trust score and an HR review — and that is said plainly
-            // rather than hidden.
             <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-              {geo.notice}. Anda tetap dapat melakukan presensi, tetapi catatannya
-              akan ditandai untuk diperiksa HR.
+              {geo.notice}. Jika perusahaan mewajibkan lokasi, aktifkan izin di
+              peramban atau hubungi HR.
             </p>
           )}
         </section>
@@ -462,21 +464,21 @@ export default function PunchPage() {
             <a href="/attendance/consent" className="underline">
               Putuskan sekarang
             </a>
-            . Presensi tetap dapat dilakukan tanpa memutuskannya.
+            .
           </p>
         )}
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
             onClick={() => void punch('IN')}
-            disabled={busy}
+            disabled={busy || !bootstrap}
             className="rounded-lg bg-emerald-600 px-4 py-6 text-lg font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
           >
             Masuk
           </button>
           <button
             onClick={() => void punch('OUT')}
-            disabled={busy}
+            disabled={busy || !bootstrap}
             className="rounded-lg bg-slate-700 px-4 py-6 text-lg font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
           >
             Pulang
@@ -485,12 +487,14 @@ export default function PunchPage() {
 
         {outcome && (
           <section className="mt-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            {outcome.queued ? (
+            {!outcome.queued && outcome.refusalText ? (
+              <p role="alert">{outcome.refusalText}</p>
+            ) : outcome.queued ? (
               <>
                 <p className="font-medium">Presensi tersimpan di perangkat</p>
                 {outcome.refusalText && <p role="alert">{outcome.refusalText}</p>}
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Akan terkirim otomatis saat jaringan tersedia. Jam presensi yang
+                  Aplikasi akan mencoba mengirim ulang. Jam presensi yang
                   tercatat adalah jam Anda menekan tombol, bukan jam pengiriman.
                 </p>
               </>

@@ -11,8 +11,11 @@ function updatePageHeading(shouldFocus: boolean): boolean {
   const title = getPageTitle(heading?.dataset.pageTitle ?? heading?.textContent);
   if (!heading || !title) return false;
 
-  document.title = title;
-  if (shouldFocus) {
+  if (document.title !== title) document.title = title;
+  const active = document.activeElement;
+  const editing = active instanceof HTMLInputElement || active instanceof HTMLSelectElement ||
+    active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable);
+  if (shouldFocus && !editing) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
@@ -27,20 +30,12 @@ export function RouteAccessibility() {
     const shouldFocus = shouldFocusPageHeading(previousPathname.current, pathname);
     previousPathname.current = pathname;
     let settled = false;
-    const observer = new MutationObserver(() => {
-      if (!settled && updatePageHeading(shouldFocus)) {
-        settled = true;
-        observer.disconnect();
-      }
-    });
-
     const settle = () => {
-      if (!settled && updatePageHeading(shouldFocus)) {
-        settled = true;
-        observer.disconnect();
-      }
+      if (updatePageHeading(shouldFocus && !settled)) settled = true;
     };
 
+    const observer = new MutationObserver(settle);
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
     observer.observe(document.body, { childList: true, characterData: true, subtree: true });
     const frameId = window.requestAnimationFrame(settle);
 

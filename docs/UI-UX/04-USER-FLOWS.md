@@ -82,7 +82,7 @@ PII in staging is never stored in plaintext (`../PLAN/17-SECURITY-BASELINE.md` �
   └─ 'online' event or next app open → flush queue
         ├─ each POST → 200 or { duplicate: true } → removed from queue
         ├─ 401, 429, 5xx → temporary: kept for the next flush
-        ├─ other 4xx (e.g. blocked by policy) → permanent: dropped from the queue, so the "unsent" count can reach zero
+        ├─ other 4xx (e.g. blocked by policy) → removed from the queue, with a refusal count and guidance to check attendance history and contact HR
         ├─ punches queued by a different user on the same device → left in the queue, not sent under this session
         └─ still offline → stays queued
 ```

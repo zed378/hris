@@ -165,8 +165,7 @@ export default function WorkSitesPage(): React.ReactElement {
           <p className="text-sm text-slate-500">Memuat…</p>
         ) : sites.length === 0 ? (
           <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-            Belum ada lokasi kerja. Sampai ada, setiap presensi tercatat tanpa
-            jarak — geofence tidak menilai apa pun.
+            Belum ada lokasi kerja. Presensi tetap tercatat tanpa pemeriksaan jarak.
           </p>
         ) : (
           <ul className="space-y-4">
@@ -188,7 +187,7 @@ export default function WorkSitesPage(): React.ReactElement {
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block text-sm">
                     <span className="block text-slate-600 dark:text-slate-400">
-                      Radius geofence (meter)
+                      Radius area kerja (meter)
                     </span>
                     <input
                       type="number"
@@ -252,8 +251,8 @@ export default function WorkSitesPage(): React.ReactElement {
                     Presensi dari jaringan ini tidak lagi dikenai penalti
                     &ldquo;dari peramban&rdquo;: alamat asal permintaan adalah
                     satu-satunya bukti yang tidak dapat dipalsukan dari dalam
-                    peramban. Ia BUKAN pengganti geofence — jaringan seluas
-                    operator seluler berarti seluruh Indonesia dianggap kantor.
+                    peramban. Jaringan tidak menggantikan batas area kerja.
+                    Jaringan operator seluler bisa mencakup seluruh Indonesia.
                   </span>
                   {manage && (
                     <button

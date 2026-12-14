@@ -5,6 +5,98 @@ export const moduleLabels = new Map(Object.entries({
   core: 'Pengaturan perusahaan', iam: 'Pengguna dan hak akses', employee: 'Karyawan',
   attendance: 'Presensi', leave: 'Cuti', payroll: 'Penggajian',
 }));
+interface AuditLabels { [key: string]: string | AuditLabels }
+
+function auditEntries(labels: AuditLabels, prefix = ''): [string, string][] {
+  return Object.entries(labels).flatMap(([key, label]) =>
+    typeof label === 'string' ? [[prefix + key, label]] : auditEntries(label, `${prefix}${key}.`));
+}
+
+export const auditActionLabels = new Map(auditEntries({
+  'attendance.consent.granted': 'Persetujuan presensi diberikan',
+  'attendance.consent.withdrawn': 'Persetujuan presensi dicabut',
+  'attendance.holiday.deleted': 'Hari libur dihapus',
+  'attendance.holiday.upserted': 'Hari libur disimpan',
+  'attendance.period.closed': 'Periode presensi ditutup',
+  'attendance.policy.updated': 'Kebijakan presensi diubah',
+  'attendance.punch.approved': 'Presensi disetujui',
+  'attendance.punch.manual_entry': 'Presensi dicatat manual',
+  'attendance.punch.rejected': 'Presensi ditolak',
+  'attendance.record.exported': 'Rekap presensi diekspor',
+  'attendance.schedule.generate': 'Jadwal kerja dibuat',
+  'attendance.work_site.updated': 'Lokasi kerja diubah',
+  auth: {
+    login: { failed: 'Gagal masuk', locked: 'Akun dikunci sementara', succeeded: 'Berhasil masuk' },
+    password: {
+      reset_completed: 'Kata sandi diatur ulang',
+      reset_requested: 'Pengaturan ulang kata sandi diminta',
+    },
+    'token.reuse_detected': 'Penggunaan ulang token sesi terdeteksi',
+  },
+  'employee.contract.created': 'Kontrak kerja dibuat',
+  'employee.created': 'Karyawan ditambahkan',
+  'employee.department.created': 'Departemen dibuat',
+  'employee.document.archived': 'Dokumen karyawan diarsipkan',
+  'employee.document.uploaded': 'Dokumen karyawan diunggah',
+  'employee.exported': 'Data karyawan diekspor',
+  'employee.import.committed': 'Hasil impor karyawan disimpan',
+  'employee.import.discarded': 'Impor karyawan dibatalkan',
+  'employee.pii.unmasked': 'Data pribadi karyawan ditampilkan lengkap',
+  'employee.placed': 'Penempatan karyawan dicatat',
+  'employee.position.created': 'Jabatan dibuat',
+  'employee.transferred': 'Karyawan dimutasi',
+  'employee.updated': 'Data karyawan diubah',
+  'iam.deny.added': 'Larangan akses ditambahkan',
+  'iam.grant.added': 'Hak akses diberikan',
+  'iam.grant.removed': 'Aturan akses dihapus',
+  'iam.invitation.accepted': 'Undangan diterima',
+  'iam.role.permissions_changed': 'Hak akses peran diubah',
+  'iam.user.invited': 'Pengguna diundang',
+  'leave.attachment.read': 'Lampiran cuti dibuka',
+  'leave.attachment.uploaded': 'Lampiran cuti diunggah',
+  'leave.balance.adjusted': 'Saldo cuti disesuaikan',
+  'leave.joint_leave.applied': 'Cuti bersama diterapkan',
+  'leave.joint_leave.reverted': 'Cuti bersama dibatalkan',
+  leave: {
+    request: {
+      approved: 'Pengajuan cuti disetujui',
+      cancelled: 'Pengajuan cuti dibatalkan',
+      exported: 'Data pengajuan cuti diekspor',
+      rejected: 'Pengajuan cuti ditolak',
+    },
+  },
+  'payroll.component': { saved: 'Komponen gaji disimpan' },
+  'payroll.payslip.exported': 'Slip gaji diekspor',
+  'payroll.run.approved': 'Penggajian disetujui',
+  'payroll.run.calculated': 'Gaji dihitung',
+  'payroll.run.cancelled': 'Penggajian dibatalkan',
+  'payroll.run.paid': 'Gaji dibayarkan',
+  'payroll.salary.assigned': 'Struktur gaji ditetapkan',
+  'report.attendance_monthly.read': 'Laporan presensi bulanan dibuka',
+  'superuser.login': { failed: 'Admin platform gagal masuk', succeeded: 'Admin platform berhasil masuk' },
+  'tenant.module': { disabled: 'Modul perusahaan dinonaktifkan', enabled: 'Modul perusahaan diaktifkan' },
+  'tenant.data.exported': 'Data perusahaan diekspor',
+  'tenant.provisioned': 'Akun perusahaan dibuat',
+  'tenant.status.active': 'Akun perusahaan diaktifkan',
+  'tenant.status.churned': 'Langganan perusahaan dihentikan',
+  'tenant.status.suspended': 'Akun perusahaan ditangguhkan',
+  'tenant.status.trial': 'Masa uji coba perusahaan dimulai',
+}));
+
+export const auditEntityLabels = new Map(auditEntries({
+  attendance_consent: 'Persetujuan presensi', attendance_period: 'Periode presensi',
+  attendance_policy: 'Kebijakan presensi', 'attendance.record': 'Rekap presensi',
+  department: 'Departemen', employee: 'Karyawan', employee_contract: 'Kontrak kerja',
+  employee_document: 'Dokumen karyawan', holiday: 'Hari libur', import_job: 'Impor karyawan',
+  leave_attachment: 'Lampiran cuti', leave_balance: 'Saldo cuti', leave_request: 'Pengajuan cuti',
+  leave: { request: 'Ekspor pengajuan cuti' }, payroll_component: 'Komponen gaji',
+  'payroll.payslip': 'Slip gaji', payroll_run: 'Penggajian', position: 'Jabatan',
+  punch_log: 'Catatan presensi', refresh_token_family: 'Sesi pengguna', report: 'Laporan',
+  role: 'Peran', salary_structure: 'Struktur gaji', schedule: 'Jadwal kerja',
+  superuser: 'Admin platform', tenant: 'Perusahaan', tenant_module: 'Modul perusahaan',
+  user: 'Pengguna', work_site: 'Lokasi kerja',
+}));
+
 const generic = 'Terjadi kesalahan.';
 const statusesForDisplay = new Map(Object.entries({
   ACTIVE: 'Aktif', INVITED: 'Diundang', SUSPENDED: 'Ditangguhkan', TRIAL: 'Uji coba', CHURNED: 'Berhenti berlangganan',
@@ -189,6 +281,18 @@ const flags = new Map(Object.entries({
   PHOTO_REUSED: 'Foto sudah digunakan untuk presensi lain',
   CLOCK_SKEW: 'Waktu perangkat berbeda dari waktu pencatatan', MOCK_LOCATION: 'Perangkat melaporkan lokasi simulasi',
 }));
+
+export function leaveLedgerNote(entryType: string, note: string | null) {
+  if (!note || entryType === 'ADJUST') return note;
+  return note
+    .replace(/^Held for (CUTI-)/, 'Ditahan untuk $1')
+    .replace(/^Approved: (CUTI-)/, 'Disetujui: $1')
+    .replace(/^Rejected: (CUTI-)/, 'Ditolak: $1')
+    .replace(/^Cancelled: (CUTI-)/, 'Dibatalkan: $1')
+    .replace(/^Annual allowance (\d{4})$/, 'Jatah tahunan $1')
+    .replace(/^Service anniversary allowance (\d{4})$/, 'Jatah berdasarkan masa kerja $1')
+    .replace(/^Monthly accrual (\d{4}) — ([\d.]+) days earned$/, 'Akrual bulanan $1 sebesar $2 hari');
+}
 
 export function flagMessage(code: string) {
   return flags.get(code) ?? 'Presensi perlu ditinjau.';

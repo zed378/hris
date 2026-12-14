@@ -25,6 +25,41 @@ function scan(matches: (node: ts.Node) => boolean) {
   return hits;
 }
 
+it('keeps generated leave notes in Indonesian and preserves HR adjustments', async () => {
+  const { leaveLedgerNote } = await import('../src/lib/messages.ts');
+  expect(leaveLedgerNote('HOLD', 'Held for CUTI-2026-1')).toBe('Ditahan untuk CUTI-2026-1');
+  expect(leaveLedgerNote('CONSUME', 'Approved: CUTI-2026-1')).toBe('Disetujui: CUTI-2026-1');
+  expect(leaveLedgerNote('RELEASE', 'Rejected: CUTI-2026-1')).toBe('Ditolak: CUTI-2026-1');
+  expect(leaveLedgerNote('RELEASE', 'Cancelled: CUTI-2026-1')).toBe('Dibatalkan: CUTI-2026-1');
+  expect(leaveLedgerNote('ADJUST', 'Approved: CUTI-2026-1')).toBe('Approved: CUTI-2026-1');
+  const policies = readFileSync('src/app/leave/policies/page.tsx', 'utf8');
+  expect(policies).not.toContain('{row.note}');
+});
+
+it('shows both attendance decisions to the employee', () => {
+  const attendance = readFileSync('src/app/attendance/me/page.tsx', 'utf8');
+  expect(attendance).toContain('Disetujui HR');
+  expect(attendance).toContain('Ditolak HR');
+});
+
+it('does not promise acceptance before the attendance policy is applied', () => {
+  expect(scan((node) => (ts.isJsxText(node) || ts.isStringLiteral(node)) &&
+    /Presensi Anda tetap tercatat|Menolak tidak menghalangi|Presensi tetap dapat dilakukan tanpa/.test(node.text))).toEqual([]);
+});
+
+it('describes attendance devices in Indonesian', () => {
+  expect(scan((node) => ts.isJsxText(node) && /fingerprint|face recognition/i.test(node.text))).toEqual([]);
+});
+
+it('keeps internal document paths and English location terminology out of tenant copy', () => {
+  expect(scan((node) => (ts.isJsxText(node) || ts.isStringLiteral(node)) &&
+    /docs\/PLAN\/|\bgeofence\b|template biometrik/i.test(node.text))).toEqual([]);
+});
+
+it('does not display the raw role list in the user table', () => {
+  expect(scan((node) => ts.isCallExpression(node) && node.expression.getText() === 'user.roles.join')).toEqual([]);
+});
+
 it('keeps response messages out of pages, components and client helpers', () => {
   expect(scan((node) => {
     if (node.getSourceFile().fileName === 'messages.ts' && ts.findAncestor(node, (n) =>

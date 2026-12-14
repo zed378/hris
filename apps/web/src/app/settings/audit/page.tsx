@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
+import { auditActionLabels, auditEntityLabels } from '@/lib/messages.ts';
 import { usePageSession } from '@/lib/use-page-session.ts';
 
 /**
@@ -32,7 +33,15 @@ interface Entry {
 }
 
 const FIELD =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
+  'min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
+
+function auditOptions(labels: Map<string, string>) {
+  return [...labels].sort(([, a], [, b]) => a.localeCompare(b, 'id'))
+    .map(([code, label]) => <option key={code} value={code}>{label}</option>);
+}
+
+const actionOptions = auditOptions(auditActionLabels);
+const entityOptions = auditOptions(auditEntityLabels);
 
 export default function AuditPage() {
   const { api, refusal } = usePageSession('core');
@@ -91,18 +100,16 @@ export default function AuditPage() {
       </p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-4">
-        <input
-          value={filter.action}
-          onChange={(e) => setFilter((f) => ({ ...f, action: e.target.value }))}
-          placeholder="Aksi — mis. payroll."
-          className={FIELD}
-        />
-        <input
-          value={filter.entityType}
-          onChange={(e) => setFilter((f) => ({ ...f, entityType: e.target.value }))}
-          placeholder="Jenis entitas"
-          className={FIELD}
-        />
+        <select aria-label="Tindakan" value={filter.action} className={FIELD}
+          onChange={(e) => setFilter((f) => ({ ...f, action: e.target.value }))}>
+          <option value="">Semua tindakan</option>
+          {actionOptions}
+        </select>
+        <select aria-label="Jenis data" value={filter.entityType} className={FIELD}
+          onChange={(e) => setFilter((f) => ({ ...f, entityType: e.target.value }))}>
+          <option value="">Semua jenis data</option>
+          {entityOptions}
+        </select>
         <input
           type="date"
           value={filter.from}
@@ -135,10 +142,10 @@ export default function AuditPage() {
                 <span className="font-mono text-xs text-slate-500">
                   {entry.at.slice(0, 19).replace('T', ' ')}
                 </span>
-                <span className="font-medium">{entry.action}</span>
+                <span className="font-medium">{auditActionLabels.get(entry.action) ?? 'Tindakan lain'}</span>
                 <span className="text-slate-500">{actorName(entry.actor)}</span>
-                <span className="ml-auto font-mono text-xs text-slate-400">
-                  {entry.entityType}
+                <span className="ml-auto text-xs text-slate-600 dark:text-slate-300">
+                  {auditEntityLabels.get(entry.entityType) ?? 'Jenis data lain'}
                   {entry.entityId ? `/${entry.entityId.slice(0, 8)}` : ''}
                 </span>
               </button>

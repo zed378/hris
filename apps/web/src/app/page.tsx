@@ -338,9 +338,8 @@ export default function HomePage() {
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                   <h3 className="text-sm font-medium">Rasio presensi ditandai</h3>
                   <p className="mb-2 text-xs text-slate-500">
-                    Di atas 12% HR berhenti meninjau dan skor kepercayaan menjadi
-                    teater (docs/PLAN/12 §11). Ambangnya belum dikalibrasi — grafik
-                    inilah yang memungkinkan kalibrasinya.
+                    Jika lebih dari 12% presensi perlu ditinjau, periksa kembali
+                    pengaturan lokasi kerja dan batas akurasi GPS.
                   </p>
                   <TrendChart
                     points={trends.attendance.map((p) => ({

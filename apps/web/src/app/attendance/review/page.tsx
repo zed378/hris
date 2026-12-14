@@ -115,7 +115,7 @@ export default function ReviewPage() {
           {ratioTooHigh && (
             <p className="mt-2 text-amber-800 dark:text-amber-200">
               Lebih dari 12% presensi masuk antrean. Ambang kepercayaan kemungkinan
-              terlalu ketat — periksa radius geofence dan batas akurasi GPS lokasi
+              terlalu ketat — periksa radius area kerja dan batas akurasi GPS lokasi
               kerja Anda. Antrean yang terlalu panjang akan berhenti ditinjau.
             </p>
           )}
