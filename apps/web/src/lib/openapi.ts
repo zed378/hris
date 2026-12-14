@@ -102,7 +102,7 @@ export const DOCS: Partial<Record<RouteId, EndpointDoc>> = {
   'POST /api/auth/refresh': {
     summary: 'Renews the access token using the refresh cookie',
     description:
-      'The refresh token rotates on every use. A token that was already replaced ' +
+      'Concurrent rotations return one success and one 409 CONFLICT. Retry the conflict once with the current cookie. A token that was already replaced ' +
       'and is used again indicates theft, and is answered TOKEN_REUSE_DETECTED.',
     request: refreshRequestSchema.partial(),
     response: tokenResponse,
@@ -163,7 +163,7 @@ export const DOCS: Partial<Record<RouteId, EndpointDoc>> = {
   },
   'POST /api/users/from-employees': {
     summary: 'Invites employees who have no account yet, in bulk',
-    description: 'Employees without an email are reported, not failed; those with an account already are skipped. Up to 500 per call. The role is subject to the permission ceiling, checked once for the whole call.',
+    description: 'Send a JSON object. Omit employeeIds to invite all eligible employees or supply 1 to 500 IDs. Employees without email are reported and existing accounts are skipped. Up to 500 per call. The role is subject to the permission ceiling, checked once for the whole call.',
   },
   'PUT /api/users/[id]/grants': {
     summary: 'Grants or denies one permission to one user, outside their roles',

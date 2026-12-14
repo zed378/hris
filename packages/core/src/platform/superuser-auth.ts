@@ -169,6 +169,11 @@ async function auditLogin(
 export async function verifySuperuserToken(token: string): Promise<SuperuserClaims> {
   try {
     const payload = await verifyJwt(token, ADMIN_AUDIENCE, ADMIN_REALM);
+    const account = await platformClient().superuser.findUnique({
+      where: { id: String(payload.sub) },
+      select: { isActive: true },
+    });
+    if (!account?.isActive) throw new SuperuserAuthError('Invalid admin token');
     return {
       sub: String(payload.sub),
       email: String(payload['email']),

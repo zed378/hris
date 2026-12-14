@@ -1,5 +1,4 @@
-import { log, clientAddress } from '@hrms/observability';
-import { randomUUID } from 'node:crypto';
+import { log, clientAddress, requestCorrelationId } from '@hrms/observability';
 import { NextResponse } from 'next/server';
 import { ErrorCode, type ApiError } from '@hrms/contracts';
 import { verifySuperuserToken, type SuperuserClaims } from '@hrms/core/platform';
@@ -46,7 +45,7 @@ function fail(status: number, code: ErrorCode, message: string, correlationId: s
 
 function baseContext(req: Request) {
   return {
-    correlationId: req.headers.get('x-correlation-id') ?? randomUUID(),
+    correlationId: requestCorrelationId(req.headers.get('x-correlation-id')),
     ip: clientAddress(req.headers),
   };
 }

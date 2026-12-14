@@ -33,7 +33,7 @@ const querySchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  cursor: z.string().optional(),
+  cursor: z.string().regex(/^\d{1,19}$/).transform(BigInt).pipe(z.bigint().max(9223372036854775807n)).optional(),
 });
 
 export const GET = defineRoute('GET /api/audit', async (req, ctx) => {
@@ -66,7 +66,7 @@ export const GET = defineRoute('GET /api/audit', async (req, ctx) => {
       // Kursor berbasis id menurun. Offset akan melewatkan baris ketika jejak
       // baru masuk di antara dua halaman — dan pada tabel yang setiap tindakan
       // menambahinya, itu terjadi terus-menerus.
-      ...(q.cursor ? { id: { lt: BigInt(q.cursor) } } : {}),
+      ...(q.cursor !== undefined ? { id: { lt: q.cursor } } : {}),
     },
     orderBy: { id: 'desc' },
     take: q.limit,

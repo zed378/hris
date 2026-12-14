@@ -16,6 +16,12 @@ Rules that apply to every procedure below:
 
 ---
 
+### Compose database settings
+
+Set `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `AUTH_DB_PASSWORD`, `PLATFORM_DB_PASSWORD` and `WORKER_DB_PASSWORD` for `hrms_owner`, `hrms_app`, `hrms_auth`, `hrms_platform` and `hrms_worker` respectively. Use distinct URL-safe values matching the provisioned roles. Compose requires all five even when the split profile is off. Changing the environment does not rotate existing database credentials.
+
+Use `ops/.env.compose.example` as the variable list. Validate with `docker compose -f ops/docker-compose.yml config --quiet` after exporting the values. The host binding is `127.0.0.1` on `POSTGRES_PORT` (default `5433`). Containers use `postgres:5432`.
+
 ## 1. The application is slow or hanging
 
 **Symptoms.** Pages take a long time to load. Logs contain `{"scope":"overload"}`

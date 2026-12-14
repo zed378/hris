@@ -126,10 +126,9 @@ export const ROUTES: Record<string, RouteRule> = {
         return { ...json(200, body), cookies: [setRefreshCookie(refreshToken)] };
       } catch (error) {
         if (error instanceof AuthError) {
-          // The cookie is cleared on every failure. Leaving a dead cookie in
-          // place makes the client keep trying to refresh a session that no
-          // longer exists, and the user watches it fail repeatedly instead of
-          // being shown the sign-in screen.
+          if (error.code === ErrorCode.CONFLICT) {
+            return fail(409, error.code, error.message, ctx.correlationId);
+          }
           return {
             ...fail(401, error.code, error.message, ctx.correlationId),
             cookies: [clearRefreshCookie()],

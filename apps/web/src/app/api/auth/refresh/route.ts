@@ -20,9 +20,9 @@ export const POST = definePublicRoute('POST /api/auth/refresh', async (req, ctx)
     return response;
   } catch (error) {
     if (error instanceof AuthError) {
-      // Cookie dihapus pada setiap kegagalan. Membiarkan cookie mati tetap
-      // terpasang membuat klien terus mencoba menyegarkan sesi yang sudah tidak
-      // ada, dan pengguna melihat kegagalan berulang alih-alih layar masuk.
+      if (error.code === ErrorCode.CONFLICT) {
+        return apiError(409, error.code, error.message, ctx.correlationId);
+      }
       const response = apiError(401, error.code, error.message, ctx.correlationId);
       clearRefreshCookie(response as unknown as NextResponse);
       return response;

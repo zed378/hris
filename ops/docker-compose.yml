@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hrms_owner}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hrms_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-hrms}
     volumes:
       # /var/lib/postgresql, NOT /var/lib/postgresql/data.
@@ -122,7 +122,7 @@ services:
     ports:
       # Mapped to 5433 so it does not clash with a PostgreSQL that may already be
       # running on a developer's machine.
-      - '${POSTGRES_PORT:-5433}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-hrms_owner} -d ${POSTGRES_DB:-hrms}']
       interval: 5s
@@ -147,7 +147,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://hrms_owner:${POSTGRES_PASSWORD:-hrms_dev_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL: postgresql://hrms_owner:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
     working_dir: /repo/packages/db
     user: root
     # Two steps, in this order.
@@ -316,12 +316,12 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PORT: 3001
-      DATABASE_URL_AUTH: postgresql://hrms_auth:${AUTH_DB_PASSWORD:-hrms_auth_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_AUTH: postgresql://hrms_auth:${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
       # Present because @hrms/db requires one at import time. The auth service
       # uses `authClient()` for its own work; this is the fallback the shared
       # client factory falls back TO, and it must not become the connection this
       # service actually reads through.
-      DATABASE_URL_APP: postgresql://hrms_auth:${AUTH_DB_PASSWORD:-hrms_auth_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_APP: postgresql://hrms_auth:${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       # The signing keys. Only this service gets the private one.
       JWT_PRIVATE_JWK: ${JWT_PRIVATE_JWK:-}
@@ -353,15 +353,20 @@ services:
         condition: service_started
     environment:
       NODE_ENV: production
+      # Set to true only when a proxy in front sets X-Real-IP and clients cannot
+      # reach this port directly (P3-12).
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       # The runtime uses the application role, not the owner. This is what keeps
       # RLS always in force: `hrms_app` is NOBYPASSRLS and is not the table owner.
-      DATABASE_URL_APP: postgresql://hrms_app:${APP_DB_PASSWORD:-hrms_app_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_APP: postgresql://hrms_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
       # The control plane principal. Its rights are deliberately narrow: the
       # `platform` schema and tenant metadata, with no GRANT into auth/iam/audit.
       # The auth plane. Reaches auth, iam, tenant, audit, messaging and nothing
       # in employee, attendance, leave, or payroll (docs/PLAN/14 stage 5).
-      DATABASE_URL_AUTH: postgresql://hrms_auth:${AUTH_DB_PASSWORD:-hrms_auth_password}@postgres:5432/${POSTGRES_DB:-hrms}
-      DATABASE_URL_PLATFORM: postgresql://hrms_platform:${PLATFORM_DB_PASSWORD:-hrms_platform_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_AUTH: postgresql://hrms_auth:${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_PLATFORM: postgresql://hrms_platform:${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
       # Unset it and the limiter falls back to in-process counters — correct for
       # a single replica, and quietly wrong for more than one.
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
@@ -425,10 +430,18 @@ services:
       # and the supported configuration. Set it to move events onto the broker.
       BROKER_URL: ${BROKER_URL:-}
       NODE_ENV: production
+      # The worker sends every email and push message. Without the first two,
+      # each delivery is recorded as FAILED.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@localhost}
       # pg-boss manages its own queue schema, so it needs DDL rights.
-      DATABASE_URL: postgresql://hrms_owner:${POSTGRES_PASSWORD:-hrms_dev_password}@postgres:5432/${POSTGRES_DB:-hrms}
-      DATABASE_URL_APP: postgresql://hrms_app:${APP_DB_PASSWORD:-hrms_app_password}@postgres:5432/${POSTGRES_DB:-hrms}
-      DATABASE_URL_WORKER: postgresql://hrms_worker:${WORKER_DB_PASSWORD:-hrms_worker_password}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL: postgresql://hrms_owner:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_APP: postgresql://hrms_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
+      DATABASE_URL_WORKER: postgresql://hrms_worker:${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-hrms}
       # Contract reminders decrypt employee data, and `pii:rotate` runs here.
       PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?PII_ENCRYPTION_KEY wajib dipasang}
       PII_INDEX_KEY: ${PII_INDEX_KEY:?PII_INDEX_KEY wajib dipasang}
@@ -468,7 +481,7 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: hrms_owner
-      PGPASSWORD: ${POSTGRES_PASSWORD:-hrms_dev_password}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       PGDATABASE: ${POSTGRES_DB:-hrms}
       # The interval between backups. It is also the maximum data loss in a
       # disaster — there is no PITR yet, so this number is the real RPO.

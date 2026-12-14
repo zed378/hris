@@ -1,4 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
+
+export function requestCorrelationId(value: string | null | undefined): string {
+  return value && /^[A-Za-z0-9._-]{8,64}$/.test(value) ? value : randomUUID();
+}
 
 /**
  * Konteks permintaan yang mengalir tanpa diteruskan tangan ke tangan.

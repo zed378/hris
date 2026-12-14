@@ -1,7 +1,7 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ErrorCode, ApiError, ErrorReason } from '@hrms/contracts';
-import { clientAddress, forwardedClientAddress } from '@hrms/observability';
+import { clientAddress, forwardedClientAddress, requestCorrelationId } from '@hrms/observability';
 
 /**
  * The small amount of HTTP this service needs (docs/PLAN/14 stage 6).
@@ -62,7 +62,7 @@ export function contextFrom(req: IncomingMessage): RequestContext {
   const secretOk = internalSecretValid(req.headers['x-internal-secret']);
 
   return {
-    correlationId: header('x-correlation-id') ?? randomUUID(),
+    correlationId: requestCorrelationId(header('x-correlation-id')),
     // The backend already resolved the original caller's address and passed it
     // in `x-forwarded-client-ip` (P3-12). This service sits behind no proxy of
     // its own in the split topology, so its own headers show only the backend.

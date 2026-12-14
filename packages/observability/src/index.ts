@@ -3,6 +3,7 @@ export {
   runWithContext,
   currentContext,
   currentCorrelationId,
+  requestCorrelationId,
   type RequestContext,
 } from './context.ts';
 export {

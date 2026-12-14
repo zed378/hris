@@ -1,4 +1,5 @@
 import { withTenant, workerClient, Prisma, type TenantClient } from '@hrms/db';
+import { hashActionToken } from '../auth/index.ts';
 import { emailTransport, type EmailMessage } from './transport.ts';
 import {
   contractExpiringEmail,
@@ -73,10 +74,7 @@ async function planDelivery(
     if (!user) return null;
 
     return {
-      // Token-nya sendiri yang menjadi kunci: satu permintaan reset menghasilkan
-      // tepat satu token, dan permintaan kedua menerbitkan token baru sekaligus
-      // membatalkan yang lama.
-      dedupeKey: `password_reset:${String(payload['token']).slice(0, 32)}`,
+      dedupeKey: `password_reset:${hashActionToken(String(payload['token']))}`,
       recipient: user.email,
       email: passwordResetEmail({
         tenantName: tenant.name,
@@ -95,7 +93,7 @@ async function planDelivery(
     if (!user) return null;
 
     return {
-      dedupeKey: `invitation:${String(payload['token']).slice(0, 32)}`,
+      dedupeKey: `invitation:${hashActionToken(String(payload['token']))}`,
       recipient: user.email,
       email: invitationEmail({
         tenantName: tenant.name,

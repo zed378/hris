@@ -52,6 +52,12 @@ const SessionContext = createContext<SessionState | null>(null);
 
 export { ApiError } from './messages.ts';
 
+export async function refreshSession(request = fetch): Promise<Response> {
+  const rotate = () => request('/api/auth/refresh', { method: 'POST', credentials: 'same-origin' });
+  const response = await rotate();
+  return response.status === 409 ? rotate() : response;
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const accessToken = useRef<string | null>(null);
   const [status, setStatus] = useState<SessionState['status']>('loading');
@@ -59,10 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const pendingRenewal = useRef<Promise<boolean> | null>(null);
   const exchange = useCallback(async (): Promise<boolean> => {
-    const response = await fetch('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'same-origin',
-    });
+    const response = await refreshSession();
     if (!response.ok) {
       accessToken.current = null;
       return false;

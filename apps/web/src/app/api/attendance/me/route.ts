@@ -14,6 +14,10 @@ export const dynamic = 'force-dynamic';
  * tidak dapat dibantah.
  */
 export const GET = defineRoute('GET /api/attendance/me', async (req, ctx) => {
+  const rawDays = new URL(req.url).searchParams.get('days') ?? '30';
+  if (!/^\d+$/.test(rawDays) || !Number.isSafeInteger(Number(rawDays))) {
+    return apiError(400, ErrorCode.VALIDATION_FAILED, 'Invalid days', ctx.correlationId);
+  }
   const me = await ctx.tx.employee.findFirst({
     where: { tenantId: ctx.tenantId, email: ctx.email },
     select: { id: true },
@@ -29,8 +33,7 @@ export const GET = defineRoute('GET /api/attendance/me', async (req, ctx) => {
     );
   }
 
-  const url = new URL(req.url);
-  const days = Math.min(Number(url.searchParams.get('days') ?? 30), 92);
+  const days = Math.min(Number(rawDays), 92);
   const since = new Date(Date.now() - days * 86_400_000);
 
   const [punches, summary] = await Promise.all([

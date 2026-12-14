@@ -29,7 +29,7 @@ import {
 export class EmployeeError extends Error {
   constructor(
     message: string,
-    readonly kind: 'not_found' | 'conflict' | 'stale',
+    readonly kind: 'not_found' | 'conflict' | 'stale' | 'forbidden',
   ) {
     super(message);
     this.name = 'EmployeeError';
@@ -291,21 +291,50 @@ export async function getEmployee(
 }
 
 /** Builds the stored columns from the raw input. */
-function piiColumns(input: EmployeeInput) {
+function piiColumns(input: EmployeeUpdate) {
   const nationalId = preparePii(input.nationalId, maskNationalId, 'NIK');
   const taxId = preparePii(input.taxId, maskTaxId, 'NPWP');
   const bankAccount = preparePii(input.bankAccount, maskBankAccount, 'bank account number');
 
   return {
-    nationalIdEncrypted: nationalId.encrypted,
-    nationalIdIndex: nationalId.index,
-    nationalIdMasked: nationalId.masked,
-    taxIdEncrypted: taxId.encrypted,
-    taxIdIndex: taxId.index,
-    taxIdMasked: taxId.masked,
-    bankAccountEncrypted: bankAccount.encrypted,
-    bankAccountMasked: bankAccount.masked,
+    ...(input.nationalId !== undefined && {
+      nationalIdEncrypted: nationalId.encrypted,
+      nationalIdIndex: nationalId.index,
+      nationalIdMasked: nationalId.masked,
+    }),
+    ...(input.taxId !== undefined && {
+      taxIdEncrypted: taxId.encrypted,
+      taxIdIndex: taxId.index,
+      taxIdMasked: taxId.masked,
+    }),
+    ...(input.bankAccount !== undefined && {
+      bankAccountEncrypted: bankAccount.encrypted,
+      bankAccountMasked: bankAccount.masked,
+    }),
   };
+}
+
+export function normalizeEmail(value: string | null | undefined) {
+  return value?.trim().toLowerCase() || null;
+}
+
+export async function restrictedEmail(tx: TenantClient, tenantId: string, actorUserId: string) {
+  const actor = await tx.user.findFirstOrThrow({
+    where: { tenantId, id: actorUserId },
+    select: { email: true, roles: { where: { role: { code: 'TENANT_OWNER' } }, select: { roleId: true } } },
+  });
+  return actor.roles.length ? null : normalizeEmail(actor.email);
+}
+
+async function checkEmail(tx: TenantClient, tenantId: string, actorUserId: string, email: string) {
+  if (email === await restrictedEmail(tx, tenantId, actorUserId)) {
+    throw new EmployeeError('Cannot assign your login email to an employee', 'forbidden');
+  }
+  const duplicates = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM employee.employees
+    WHERE tenant_id = ${tenantId}::uuid AND lower(btrim(email)) = ${email} LIMIT 1
+  `;
+  if (duplicates.length) throw new EmployeeError('Employee email already in use', 'conflict');
 }
 
 export async function createEmployee(
@@ -314,12 +343,14 @@ export async function createEmployee(
   input: EmployeeInput,
   ctx: ActorContext,
 ): Promise<{ id: string }> {
+  const email = normalizeEmail(input.email);
+  if (email) await checkEmail(tx, tenantId, ctx.actorUserId, email);
   const employee = await tx.employee.create({
     data: {
       tenantId,
       employeeNumber: input.employeeNumber.trim(),
       fullName: input.fullName.trim(),
-      email: input.email?.trim() || null,
+      email,
       phone: input.phone?.trim() || null,
       birthDate: input.birthDate ?? null,
       birthPlace: input.birthPlace?.trim() || null,
@@ -375,10 +406,13 @@ export async function updateEmployee(
 ): Promise<{ version: number }> {
   const before = await tx.employee.findFirst({
     where: { id: employeeId, tenantId },
-    select: { version: true, employeeNumber: true, fullName: true, status: true },
+    select: { version: true, employeeNumber: true, fullName: true, status: true, email: true },
   });
   if (!before) throw new EmployeeError('Employee not found', 'not_found');
 
+  const email = normalizeEmail(input.email);
+  const emailChanged = input.email !== undefined && email !== normalizeEmail(before.email);
+  if (emailChanged && email) await checkEmail(tx, tenantId, ctx.actorUserId, email);
   const piiTouched =
     input.nationalId !== undefined ||
     input.taxId !== undefined ||
@@ -389,12 +423,12 @@ export async function updateEmployee(
     data: {
       ...(input.employeeNumber !== undefined ? { employeeNumber: input.employeeNumber.trim() } : {}),
       ...(input.fullName !== undefined ? { fullName: input.fullName.trim() } : {}),
-      ...(input.email !== undefined ? { email: input.email?.trim() || null } : {}),
+      ...(input.email !== undefined ? { email } : {}),
       ...(input.phone !== undefined ? { phone: input.phone?.trim() || null } : {}),
       ...(input.address !== undefined ? { address: input.address?.trim() || null } : {}),
       ...(input.bankName !== undefined ? { bankName: input.bankName?.trim() || null } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
-      ...(piiTouched ? piiColumns(input as EmployeeInput) : {}),
+      ...(piiTouched ? piiColumns(input) : {}),
       version: { increment: 1 },
     },
   });
@@ -418,6 +452,7 @@ export async function updateEmployee(
       fullName: input.fullName ?? before.fullName,
       status: input.status ?? before.status,
       ...(piiTouched ? { piiChanged: true } : {}),
+      ...(emailChanged ? { emailChanged: true } : {}),
     },
     ip: ctx.ip,
     userAgent: ctx.userAgent,

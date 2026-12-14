@@ -87,6 +87,7 @@ export const PATCH = defineRoute('PATCH /api/employees/[id]', async (req, ctx) =
     if (error instanceof EmployeeError) {
       // 409 untuk konflik versi: klien harus memuat ulang, bukan mencoba lagi
       // dengan data yang sama.
+      if (error.kind === 'forbidden') return apiError(403, ErrorCode.PERMISSION_DENIED, error.message, ctx.correlationId);
       const status = error.kind === 'not_found' ? 404 : 409;
       const code = error.kind === 'not_found' ? ErrorCode.NOT_FOUND : ErrorCode.CONFLICT;
       return apiError(status, code, error.message, ctx.correlationId);

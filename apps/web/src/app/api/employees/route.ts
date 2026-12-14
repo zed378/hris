@@ -97,6 +97,7 @@ export const POST = defineRoute('POST /api/employees', async (req, ctx) => {
       return apiError(400, ErrorCode.VALIDATION_FAILED, error.message, ctx.correlationId);
     }
     if (error instanceof EmployeeError) {
+      if (error.kind === 'forbidden') return apiError(403, ErrorCode.PERMISSION_DENIED, error.message, ctx.correlationId);
       return apiError(409, ErrorCode.CONFLICT, error.message, ctx.correlationId);
     }
     throw error;

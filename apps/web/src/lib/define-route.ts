@@ -1,5 +1,4 @@
-import { log, runWithContext, incrementCounter, observeDuration, clientAddress } from '@hrms/observability';
-import { randomUUID } from 'node:crypto';
+import { log, runWithContext, incrementCounter, observeDuration, clientAddress, requestCorrelationId } from '@hrms/observability';
 import { NextResponse } from 'next/server';
 import { withTenant, type TenantClient } from '@hrms/db';
 import { ErrorCode, type ApiError, type ErrorReason } from '@hrms/contracts';
@@ -63,7 +62,7 @@ function fail(
 
 function contextFrom(req: Request): RequestContext {
   return {
-    correlationId: req.headers.get('x-correlation-id') ?? randomUUID(),
+    correlationId: requestCorrelationId(req.headers.get('x-correlation-id')),
     ip: clientAddress(req.headers),
     userAgent: req.headers.get('user-agent') ?? undefined,
   };

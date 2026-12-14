@@ -11,8 +11,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  /** Kosong berarti seluruh karyawan aktif yang belum punya akun. */
-  employeeIds: z.array(z.string().uuid()).max(500).optional(),
+  employeeIds: z.array(z.string().uuid()).min(1).max(500).optional(),
   roleCode: z.string().trim().min(2).max(64).default('EMPLOYEE'),
 });
 
@@ -34,7 +33,7 @@ const schema = z.object({
  * sedang bermasalah tidak boleh membuat seratus undangan gagal setengah jalan.
  */
 export const POST = defineRoute('POST /api/users/from-employees', async (req, ctx) => {
-  const parsed = schema.safeParse(await req.json().catch(() => ({})));
+  const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return apiError(400, ErrorCode.VALIDATION_FAILED, 'Invalid data', ctx.correlationId);
   }

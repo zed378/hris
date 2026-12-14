@@ -9,7 +9,14 @@ import {
   type ParsedRow,
   type RowError,
 } from './import-schema.ts';
-import type { ActorContext } from './employees.ts';
+import { normalizeEmail, restrictedEmail, type ActorContext } from './employees.ts';
+
+function claimEmail(taken: Set<string | null>, restricted: string | null, email: string | null) {
+  if (!email) return;
+  if (email === restricted) return 'Cannot assign your login email to an employee';
+  if (taken.has(email)) return 'Employee email already in use';
+  taken.add(email);
+}
 
 /**
  * Employee import from Excel (docs/PLAN/12 Phase 2, Gate A).
@@ -258,8 +265,10 @@ export async function parseImportFile(
   // even though a file merged from several branches is where they occur most.
   const existing = await tx.employee.findMany({
     where: { tenantId },
-    select: { employeeNumber: true, nationalIdIndex: true },
+    select: { employeeNumber: true, nationalIdIndex: true, email: true },
   });
+  const restricted = await restrictedEmail(tx, tenantId, ctx.actorUserId);
+  const takenEmails = new Set(existing.map(e => normalizeEmail(e.email)));
   const takenNumbers = new Set(existing.map((e) => e.employeeNumber));
   const takenNationalIds = new Set(existing.map((e) => e.nationalIdIndex).filter(Boolean));
 
@@ -290,6 +299,9 @@ export async function parseImportFile(
     }
 
     const { parsed, errors } = validateRow(cells, columns.mapping);
+    parsed.email = normalizeEmail(parsed.email);
+    const message = claimEmail(takenEmails, restricted, parsed.email);
+    if (message) errors.push({ field: 'email', message });
 
     if (parsed.employeeNumber !== '') {
       if (takenNumbers.has(parsed.employeeNumber)) {
@@ -409,12 +421,26 @@ export async function commitImport(
     throw new ImportError('This preview has already been saved or cancelled', 'conflict');
   }
 
-  const validRows = await tx.importRow.findMany({
+  const candidates = await tx.importRow.findMany({
     where: { jobId, tenantId, status: 'VALID' },
     orderBy: { rowNumber: 'asc' },
     select: { id: true, parsed: true },
   });
 
+  // The committing actor and the employee directory can both change after preview.
+  const restricted = await restrictedEmail(tx, tenantId, ctx.actorUserId);
+  const existing = await tx.employee.findMany({ where: { tenantId, email: { not: null } }, select: { email: true } });
+  const taken = new Set(existing.map(e => normalizeEmail(e.email)));
+  const validRows = [];
+  for (const row of candidates) {
+    const parsed = row.parsed as unknown as StoredRow;
+    const message = claimEmail(taken, restricted, normalizeEmail(parsed.email));
+    if (!message) validRows.push(row);
+    else await tx.importRow.update({
+      where: { id: row.id },
+      data: { status: 'ERROR', errors: [{ field: 'email', message }] },
+    });
+  }
   let committed = 0;
 
   for (let i = 0; i < validRows.length; i += 200) {
@@ -431,7 +457,7 @@ export async function commitImport(
           tenantId,
           employeeNumber: parsed.employeeNumber,
           fullName: parsed.fullName,
-          email: parsed.email,
+          email: normalizeEmail(parsed.email),
           phone: parsed.phone,
           birthDate: parsed.birthDate ? new Date(parsed.birthDate) : null,
           birthPlace: parsed.birthPlace,
@@ -471,7 +497,7 @@ export async function commitImport(
 
   await tx.importJob.update({
     where: { id: jobId },
-    data: { status: 'COMMITTED', committedRows: committed, committedAt: new Date() },
+    data: { status: 'COMMITTED', committedRows: committed, validRows: committed, errorRows, committedAt: new Date() },
   });
 
   await writeAudit(tx, tenantId, {

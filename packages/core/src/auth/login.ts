@@ -389,10 +389,14 @@ export async function refresh(rawToken: string, ctx: LoginContext = {}): Promise
       select: { id: true },
     });
 
-    await tx.refreshToken.update({
-      where: { id: stored.id },
+    const claimed = await tx.refreshToken.updateMany({
+      where: { id: stored.id, replacedByTokenId: null, revokedAt: null },
       data: { replacedByTokenId: created.id },
     });
+    if (!claimed.count) {
+      // Throw inside the transaction to roll back the unclaimed successor.
+      throw new AuthError(ErrorCode.CONFLICT, 'Session changed during refresh');
+    }
 
     const accessToken = await issueAccessToken({
       userId: stored.userId,

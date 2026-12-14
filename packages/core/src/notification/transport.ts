@@ -28,6 +28,9 @@ class ConsoleTransport implements EmailTransport {
   readonly name = 'console';
 
   async send(message: EmailMessage): Promise<void> {
+    if (process.env['NODE_ENV'] === 'production') {
+      throw new Error('Email provider is not configured');
+    }
     console.log(
       [
         '',
@@ -90,9 +93,6 @@ export function emailTransport(): EmailTransport {
   const apiKey = process.env['RESEND_API_KEY'];
   const from = process.env['EMAIL_FROM'];
 
-  // Keduanya harus ada. Kunci tanpa alamat pengirim akan gagal pada setiap
-  // pengiriman, dan lebih baik jatuh ke console daripada mengisi antrean dengan
-  // kegagalan yang seragam.
   cached =
     apiKey && from ? new ResendTransport(apiKey, from) : new ConsoleTransport();
 
