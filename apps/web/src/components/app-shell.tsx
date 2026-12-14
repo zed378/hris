@@ -52,7 +52,14 @@ export function AppShell({ children, refusal }: { children: ReactNode; refusal?:
   const hasOverflow = overflowItems(menu).length > 0;
 
   return (
-    <div className="flex min-h-screen">
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-slate-900 dark:focus:bg-slate-900 dark:focus:text-slate-100"
+      >
+        Lewati ke konten
+      </a>
+      <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <p className="truncate font-semibold">{tenant.name}</p>
@@ -61,7 +68,7 @@ export function AppShell({ children, refusal }: { children: ReactNode; refusal?:
           </p>
         </div>
 
-        <nav className="space-y-1 p-3">
+        <nav aria-label="Navigasi utama" className="space-y-1 p-3">
           {menu.map((node) => (
             <MenuItem key={node.code} node={node} depth={0} />
           ))}
@@ -107,7 +114,7 @@ export function AppShell({ children, refusal }: { children: ReactNode; refusal?:
         </header>
 
         {/* Bottom padding below md so the fixed bar never covers the last row. */}
-        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 pb-24 md:p-6">
           {refusal ? <RefusedState refusal={refusal} menu={menu} /> : children}
         </main>
       </div>
@@ -119,7 +126,8 @@ export function AppShell({ children, refusal }: { children: ReactNode; refusal?:
         onCloseDrawer={closeDrawer}
         drawerTriggerRef={menuButtonRef}
       />
-    </div>
+      </div>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SessionProvider } from '@/lib/session.tsx';
 import { ServiceWorker } from '@/components/service-worker.tsx';
+import { RouteAccessibility } from '@/components/route-accessibility.tsx';
 import './globals.css';
 
 export const metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="id">
       <body className="min-h-full bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
         <SessionProvider>{children}</SessionProvider>
+        <RouteAccessibility />
         <ServiceWorker />
       </body>
     </html>

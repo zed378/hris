@@ -10,6 +10,7 @@ Add a line here when writing a record — an unindexed record is a record nobody
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-14 | PF-06 / PF-07 | [Focus and page titles](./records/2026-12-14-pf-06-pf-07-accessibility.md) | Titles come from each page heading; screen reader check pending |
 | 2026-12-14 | P5-16 / P6-19 | [Payslip and dynamic ownership coverage](./records/2026-12-14-payslip-and-ownership-tests.md) | Real-handler payslip isolation and structural coverage of dynamic `.own`/`.team` routes. |
 | 2026-12-14 | PF-03 | [Tables at phone width](./records/2026-12-14-pf-03-scrolling-tables.md) | 17 tables through `DataTable`; full-page 360 px check pending |
 | 2026-12-14 | P3-18 | [Office network on PostgreSQL](./records/2026-12-14-office-network.md) | Containment query tested for IPv4, IPv6, mapped, inactive, empty, foreign and invalid input |

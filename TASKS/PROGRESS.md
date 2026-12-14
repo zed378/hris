@@ -2,8 +2,8 @@
 
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
-**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19` DONE; `PF-20` and `PF-03` WIP (browser checks pending)
-**Overall**: 94 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 17 since
+**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19`, `PF-06` DONE; `PF-20`, `PF-03` and `PF-07` WIP (browser checks pending)
+**Overall**: 95 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 18 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -49,7 +49,7 @@ In order. Each is unblocked today.
 | [5 — Payroll](./PHASE-5-PAYROLL.md) | 20 | 9 | Framework delivered; **statutory work blocked by Gate C** |
 | [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 24 | 17 | Delivered except billing and WhatsApp; security findings and language work open |
 | [S — Service Split](./PHASE-S-SERVICE-SPLIT.md) | 14 | 10 | **Stopped by decision** (ADR-032): auth stays in-process; stages 6–8 wait for SSO |
-| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 3 | **Track** — runs alongside |
+| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 4 | **Track** — runs alongside |
 | 7+ — Expansion | — | — | Not scheduled; Gate D (`DF-07`) |
 
 ---
@@ -235,8 +235,8 @@ In order. Each is unblocked today.
 | PF-03 | Tables that scroll | S | P1 | WIP | PF-01 |
 | PF-04 | Refused state for 402/403 | M | **P0** | DONE | PF-01 |
 | PF-05 | Offline state beyond punch | S | P2 | TODO | PF-01 |
-| PF-06 | Focus, skip link, nav label | S | P1 | TODO | PF-01 |
-| PF-07 | Page titles and focus on navigation | S | P1 | TODO | — |
+| PF-06 | Focus, skip link, nav label | S | P1 | DONE | PF-01 |
+| PF-07 | Page titles and focus on navigation | S | P1 | WIP | — |
 | PF-08 | Announce async outcomes | S | P1 | TODO | — |
 | PF-09 | Field-level server errors | M | P1 | TODO | PF-01 |
 | PF-10 | Images, contrast, touch targets | S | P2 | TODO | — |

@@ -158,7 +158,7 @@ export default function HomePage() {
   return (
     <AppShell refusal={refusal}>
       <header className="mb-6">
-        <h1 className="text-xl font-semibold">
+        <h1 data-page-title="Beranda" className="text-xl font-semibold">
           Selamat datang, {bootstrap?.user.fullName?.split(' ')[0]}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

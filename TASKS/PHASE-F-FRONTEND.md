@@ -111,7 +111,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-pf-06-pf-07-accessibility.md) |
 | **Priority** | P1 |
 | **Depends on** | PF-01 |
 | **Plan refs** | `docs/UI-UX/10` A-2, A-7, A-8 |
@@ -125,7 +125,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | WIP — titles and heading focus in place; screen reader check on two pages pending. [Record](../MEMORY/records/2026-12-14-pf-06-pf-07-accessibility.md) |
 | **Priority** | P1 |
 | **Plan refs** | `docs/UI-UX/10` A-3, A-4 |
 | **Spec required** | No |

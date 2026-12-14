@@ -20,3 +20,8 @@ html,
 body {
   height: 100%;
 }
+
+:is(a, button, input, select, textarea, summary, [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='option'], [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand-500);
+  outline-offset: 3px;
+}

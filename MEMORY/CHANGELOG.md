@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-14 — PF-06 focus visibility, PF-07 page titles (PF-07 WIP)
+
+Links and controls show a focus outline, the tenant shell starts with a skip link, and the main navigation is labelled. Every page sets its own title and receives focus on its heading after navigation. The screen reader check remains open. [Record](./records/2026-12-14-pf-06-pf-07-accessibility.md)
+
 ### 2026-12-14 — P5-16 / P6-19: payslip and ownership tests
 
 **Security tests** — ([record](./records/2026-12-14-payslip-and-ownership-tests.md))
