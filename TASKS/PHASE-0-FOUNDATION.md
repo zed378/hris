@@ -192,7 +192,7 @@ Retrospective IDs (`00-TASK-CONVENTIONS.md` §1).
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | IN PROGRESS — volume, proxy and backup done 2026-12-15 ([record](../MEMORY/records/2026-12-15-compose-storage.md)); an end-to-end run with the production images, expiry of a photo included, is open |
 | **Priority** | P1 — before the first deployment |
 | **Plan refs** | `docs/PLAN/20` §6 |
 | **Spec required** | No |
@@ -201,6 +201,6 @@ Retrospective IDs (`00-TASK-CONVENTIONS.md` §1).
 
 **Goal** — photos, documents and leave attachments survive a container replacement.
 
-`web` and `worker` do not mount `hrms-storage`, so uploads live in the container layer, the backup archives an empty volume, and the worker cannot delete expired photos. The nginx limit of 2 MB in `ops/proxy` also refuses uploads the API accepts up to 10 MB.
+Before 2026-12-15 `web` and `worker` did not mount `hrms-storage`, so uploads lived in the container layer, the backup archived an empty volume, and the worker could not delete expired photos. The nginx limit of 2 MB in `ops/proxy` also refused uploads the API accepts up to 10 MB.
 
 **Definition of Done** — an uploaded photo and document survive `docker compose up --force-recreate`, appear in the storage archive, and the worker deletes an expired photo. The containers write as their non-root user. A file at the API limit passes the proxy.

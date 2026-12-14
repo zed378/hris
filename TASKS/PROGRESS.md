@@ -72,7 +72,7 @@ In order. Each is unblocked today.
 | P0-12 | Spike S3: 100,000 concurrent transactions | M | P2 | TODO | — |
 | P0-13 | Spike S1: PPh 21 TER, 30/30 | L | — | BLOCKED | Gate C |
 | P0-14 | Spike S4: real devices, 24 h | M | — | BLOCKED | devices |
-| P0-15 | Persist uploaded files in Compose | S | P1 | TODO | — |
+| P0-15 | Persist uploaded files in Compose | S | P1 | IN PROGRESS | end-to-end run with the production images |
 
 ## Phase 1 — Core Platform
 

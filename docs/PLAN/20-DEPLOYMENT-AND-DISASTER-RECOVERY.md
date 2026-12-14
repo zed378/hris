@@ -16,12 +16,13 @@ One Compose file, `ops/docker-compose.yml`. Services are added by **profile**, s
 | `postgres` | `postgres:18-alpine` | default | The one database: a schema per module, RLS on, pg-boss queue |
 | `migrate` | built | default | Runs Prisma migrations, then online migrations; exits. Everything else waits for it to **complete successfully** |
 | `redis` | `redis:8-alpine` | default | Shared rate limits and the permission cache. Fail-open (`14` §10.3) |
+| `storage-init` | `postgres:18-alpine` | default | Sets ownership of `hrms-storage` for web and worker (1001:1001) |
 | `web` | `ops/Dockerfile.web` | default | Pages and every tenant/control-plane endpoint |
 | `worker` | `ops/Dockerfile.worker` | default | Background jobs; serves no HTTP |
 | `nats` | `nats:alpine` | `broker` | Opt-in broker (`BROKER_URL`); pg-boss otherwise (`14` §10.7) |
 | `auth` | `ops/Dockerfile.auth` | `split` | The auth service (`AUTH_SERVICE_URL`) |
 | `proxy` | `nginx:alpine` | `split` | Routes `/api/auth/*` and JWKS to `auth`, everything else to `web` |
-| `backup` | `postgres:18-alpine` | `backup` | Scheduled logical backups |
+| `backup` | `postgres:18-alpine` | `backup` | Scheduled logical dumps and upload archives |
 
 ```bash
 docker compose -f ops/docker-compose.yml up --build                         # default
@@ -85,9 +86,9 @@ Rollback is **forward-only**. Because migrations never drop or rename, the previ
 
 | What | How | Rehearsed |
 |---|---|---|
-| Database, logical | `ops/scripts/backup.sh` → `pg_dump` custom format; `backup` profile runs it daily at 02:15 | Yes — 28 Aug 2026, 160 MB / 261,000 punches: backup 2 s, restore 5 s, row counts identical (`RUNBOOK` §6) |
+| Database, logical | Host `ops/scripts/backup.sh` or Compose `backup` with its own `pg_dump` loop (default 86400 seconds between runs) | Yes — 28 Aug 2026, 160 MB / 261,000 punches: backup 2 s, restore 5 s, row counts identical (`RUNBOOK` §6) |
 | Database, continuous | WAL archiving + `ops/scripts/basebackup.sh` | Yes — point-in-time recovery verified (`RUNBOOK` §7) |
-| Uploaded files (photos, documents, leave attachments) | `backup.sh` archives the storage directory as `hrms-<stamp>-storage.tar.gz` beside the dump, with the same timestamp | Restore tested to the file hash (`13` §5); not measured with tens of thousands of small files |
+| Uploaded files (photos, documents, leave attachments) | Compose `backup` reads `hrms-storage` at `/storage` read-only and writes `hrms-<stamp>-storage.tar.gz` beside the dump. Host `backup.sh` reads `HRMS_STORAGE_DIR` instead (`RUNBOOK` §6). | Restore tested to the file hash (`13` §5); not measured with tens of thousands of small files |
 | PII encryption keys | **Not covered.** Kept outside the database by design | — |
 | Redis | Not backed up; nothing in it is authoritative | — |
 

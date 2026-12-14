@@ -335,13 +335,26 @@ services:
       # secret, and one line of routing must not be the only thing in the way.
       AUTH_INTERNAL_SECRET: ${AUTH_INTERNAL_SECRET:?AUTH_INTERNAL_SECRET wajib dipasang}
 
+  # Both runners use uid/gid 1001. An existing empty backup volume can be root-owned.
+  storage-init:
+    image: postgres:18-alpine
+    user: root
+    command: ['sh', '-ec', 'chown 1001:1001 /storage && chmod 700 /storage']
+    volumes:
+      - hrms-storage:/storage
+    restart: 'no'
+
   web:
     build:
       context: ..
       dockerfile: ops/Dockerfile.web
     container_name: hrms-web
     restart: unless-stopped
+    volumes:
+      - hrms-storage:/storage
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       migrate:
@@ -353,6 +366,9 @@ services:
         condition: service_started
     environment:
       NODE_ENV: production
+      PHOTO_STORAGE_DIR: /storage/attendance-photos
+      DOCUMENT_STORAGE_DIR: /storage/employee-documents
+      LEAVE_ATTACHMENT_STORAGE_DIR: /storage/leave-attachments
       # Set to true only when a proxy in front sets X-Real-IP and clients cannot
       # reach this port directly (P3-12).
       TRUST_PROXY: ${TRUST_PROXY:-false}
@@ -420,7 +436,11 @@ services:
       dockerfile: ops/Dockerfile.worker
     container_name: hrms-worker
     restart: unless-stopped
+    volumes:
+      - hrms-storage:/storage
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       migrate:
@@ -430,6 +450,8 @@ services:
       # and the supported configuration. Set it to move events onto the broker.
       BROKER_URL: ${BROKER_URL:-}
       NODE_ENV: production
+      PHOTO_STORAGE_DIR: /storage/attendance-photos
+      LEAVE_ATTACHMENT_STORAGE_DIR: /storage/leave-attachments
       # The worker sends every email and push message. Without the first two,
       # each delivery is recorded as FAILED.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -476,6 +498,8 @@ services:
     profiles: ['backup']
     restart: unless-stopped
     depends_on:
+      storage-init:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     environment:
@@ -513,9 +537,13 @@ services:
             if [ "$$TABLES" -lt 10 ]; then
               echo '{"scope":"backup","level":"error","event":"suspect","tables":'"$$TABLES"'}' >&2
               rm -f "$$FILE"
-            else
-              tar -czf "/backups/hrms-$$STAMP-storage.tar.gz" -C / storage 2>/dev/null || true
+            elif tar -czf "/backups/hrms-$$STAMP-storage.tar.gz" -C / storage 2>/dev/null; then
               echo '{"scope":"backup","event":"ok","file":"'"$$FILE"'","size":"'"$$SIZE"'","tables":'"$$TABLES"'}'
+            else
+              echo '{"scope":"backup","level":"error","event":"storage_failed"}' >&2
+              rm -f "/backups/hrms-$$STAMP-storage.tar.gz"
+              # A dump without files must not displace the last complete pair.
+              mv "$$FILE" /backups/latest-db-only.dump
             fi
           else
             echo '{"scope":"backup","level":"error","event":"failed"}' >&2

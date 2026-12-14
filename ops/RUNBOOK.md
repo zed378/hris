@@ -171,7 +171,7 @@ refuses to run.
 ## 5. Attendance photos are not deleted after their retention period
 
 **Symptoms.** Logs contain `{"scope":"photo-retention","failed":N}`, or files
-pile up in `.storage/attendance-photos`.
+pile up in `/storage/attendance-photos` (local development uses `.storage/attendance-photos`).
 
 **Why this is an incident.** Indonesian Law 27/2022 (UU PDP) requires that
 personal data is not kept longer than needed. A face photo that outlives its
@@ -209,7 +209,24 @@ for photos already taken.
 **This procedure has been run and verified**, not assembled from documentation.
 The most recent test results are recorded below.
 
+### Compose upload storage
+
+`storage-init` sets the root of `hrms-storage` to UID/GID 1001 and mode 0700 before
+`web`, `worker` or `backup` starts. Both application containers mount it at `/storage`.
+`PHOTO_STORAGE_DIR` points to `/storage/attendance-photos` and `LEAVE_ATTACHMENT_STORAGE_DIR`
+to `/storage/leave-attachments`. The worker removes expired photos and orphan attachments.
+Web also sets `DOCUMENT_STORAGE_DIR` to `/storage/employee-documents`.
+
+Before replacing an older deployment, pause writes and copy any existing uploads out of
+the old container using its configured paths. Preserve the key subdirectories under the
+three paths above and give UID 1001 access to the restored files and directories.
+The initializer only changes the volume root. Keep the same Compose project name and
+avoid `down -v` when replacing containers.
+
 ### Taking a backup
+
+The host script reads `HRMS_STORAGE_DIR` (default `./.storage`). It cannot see the
+Compose volume unless you expose that directory to the script. For Compose use §6 A below.
 
 ```bash
 bash ops/scripts/backup.sh ./backups
@@ -219,12 +236,12 @@ The script verifies the contents, not just that a file exists — a backup that
 failed halfway still leaves a file behind, and what separates it from a usable
 one is whether its table of contents can be read.
 
-It produces **two** files sharing a timestamp:
+When the storage directory exists, the script produces two files sharing a timestamp.
 
 | File | Contents |
 |---|---|
 | `hrms-<stamp>.dump` | The database |
-| `hrms-<stamp>-storage.tar.gz` | Attendance photos and employee documents |
+| `hrms-<stamp>-storage.tar.gz` | Attendance photos, employee documents and leave attachments |
 
 Both must be restored as a pair. A database backup without its files will look
 complete — every table present, every row present, and `punch_logs.photo_key`
@@ -268,10 +285,15 @@ believes belong to the other.
 #### A. Compose service — for a single-VPS deployment
 
 ```bash
-docker compose --profile backup up -d
+docker compose -f ops/docker-compose.yml --profile backup up -d
 ```
 
-It sits behind a profile, so it does not start with a plain `docker compose up`.
+The optional `backup` service mounts `hrms-storage` read-only and writes the dump
+and matching `storage/` archive to `hrms-backups` under `/backups`. Restore the
+contents of `storage/` into the volume root. The dump and archive run sequentially,
+so concurrent uploads or deletions can make them differ. On `storage_failed`,
+check free space and read permissions, then retry. `latest-db-only.dump` holds only
+the latest dump from a failed archive attempt and does not count toward retention.
 **It does not mount the Docker socket**: mounting `/var/run/docker.sock` gives
 the container full control of the machine — equivalent to root on the host — and
 trading that for scheduling convenience is a bad bargain. The service uses
