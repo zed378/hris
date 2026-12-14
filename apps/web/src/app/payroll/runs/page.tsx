@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, apiError, readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -394,14 +395,14 @@ export default function PayrollRunsPage() {
             </div>
 
             {detail?.run.id === run.id && (
-              <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
-                <table className="w-full text-sm">
+              <div className="border-t border-slate-200 dark:border-slate-800">
+                <DataTable className="w-full text-sm">
                   <thead className="text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <tr>
-                      <th className="px-4 py-2 font-medium">Karyawan</th>
-                      <th className="px-4 py-2 text-right font-medium">Bruto</th>
-                      <th className="px-4 py-2 text-right font-medium">Potongan</th>
-                      <th className="px-4 py-2 text-right font-medium">Neto</th>
+                      <th scope="col" className="px-4 py-2 font-medium">Karyawan</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Bruto</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Potongan</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Neto</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -426,7 +427,7 @@ export default function PayrollRunsPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </div>
             )}
           </article>

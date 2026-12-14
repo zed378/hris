@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -353,18 +354,18 @@ export default function RecordsPage() {
               </p>
             )}
 
-            <div className="mt-3 overflow-x-auto">
-              <table className="min-w-full text-sm">
+            <div className="mt-3">
+              <DataTable className="min-w-full text-sm">
                 <thead className="text-left text-slate-500">
                   <tr>
-                    <th className="py-2 pr-4">Karyawan</th>
-                    <th className="py-2 pr-4 text-right">Hadir</th>
-                    <th className="py-2 pr-4 text-right">Terlambat</th>
-                    <th className="py-2 pr-4 text-right">Alfa</th>
-                    <th className="py-2 pr-4 text-right">Cuti</th>
-                    <th className="py-2 pr-4 text-right">Menit telat</th>
-                    <th className="py-2 pr-4 text-right">Menit lembur</th>
-                    <th className="py-2 text-right">Jam kerja</th>
+                    <th scope="col" className="py-2 pr-4">Karyawan</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Hadir</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Terlambat</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Alfa</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Cuti</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Menit telat</th>
+                    <th scope="col" className="py-2 pr-4 text-right">Menit lembur</th>
+                    <th scope="col" className="py-2 text-right">Jam kerja</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -411,7 +412,7 @@ export default function RecordsPage() {
                     <td />
                   </tr>
                 </tfoot>
-              </table>
+              </DataTable>
             </div>
           </>
         )}
@@ -525,18 +526,18 @@ export default function RecordsPage() {
       )}
 
       {days.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-sm">
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <DataTable className="w-full text-sm">
             <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <tr>
-                <th className="px-3 py-2 font-medium">Tanggal</th>
-                <th className="px-3 py-2 font-medium">Karyawan</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Masuk</th>
-                <th className="px-3 py-2 font-medium">Pulang</th>
-                <th className="px-3 py-2 font-medium">Telat</th>
-                <th className="px-3 py-2 font-medium">Kerja</th>
-                <th className="px-3 py-2 font-medium">Lembur</th>
+                <th scope="col" className="px-3 py-2 font-medium">Tanggal</th>
+                <th scope="col" className="px-3 py-2 font-medium">Karyawan</th>
+                <th scope="col" className="px-3 py-2 font-medium">Status</th>
+                <th scope="col" className="px-3 py-2 font-medium">Masuk</th>
+                <th scope="col" className="px-3 py-2 font-medium">Pulang</th>
+                <th scope="col" className="px-3 py-2 font-medium">Telat</th>
+                <th scope="col" className="px-3 py-2 font-medium">Kerja</th>
+                <th scope="col" className="px-3 py-2 font-medium">Lembur</th>
               </tr>
             </thead>
             <tbody>
@@ -578,7 +579,7 @@ export default function RecordsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
     </AppShell>

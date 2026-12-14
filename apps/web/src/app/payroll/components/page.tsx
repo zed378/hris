@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -169,16 +170,16 @@ export default function PayrollComponentsPage() {
         </p>
       </header>
 
-      <section className="mb-5 overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full text-sm">
+      <section className="mb-5 rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <DataTable className="w-full text-sm">
           <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <tr>
-              <th className="px-3 py-2 font-medium">Urut</th>
-              <th className="px-3 py-2 font-medium">Kode</th>
-              <th className="px-3 py-2 font-medium">Nama</th>
-              <th className="px-3 py-2 font-medium">Jenis</th>
-              <th className="px-3 py-2 font-medium">Metode</th>
-              <th className="px-3 py-2 font-medium">Nilai / Formula</th>
+              <th scope="col" className="px-3 py-2 font-medium">Urut</th>
+              <th scope="col" className="px-3 py-2 font-medium">Kode</th>
+              <th scope="col" className="px-3 py-2 font-medium">Nama</th>
+              <th scope="col" className="px-3 py-2 font-medium">Jenis</th>
+              <th scope="col" className="px-3 py-2 font-medium">Metode</th>
+              <th scope="col" className="px-3 py-2 font-medium">Nilai / Formula</th>
             </tr>
           </thead>
           <tbody>
@@ -205,7 +206,7 @@ export default function PayrollComponentsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </section>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">

@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, readError, permissionLabel, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -279,53 +280,55 @@ export default function UsersPage() {
         {loading ? (
           <p className="text-sm text-slate-500">Memuat…</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="text-left text-slate-500">
-                <tr>
-                  <th className="py-2 pr-6">Nama</th>
-                  <th className="py-2 pr-6">Email</th>
-                  <th className="py-2 pr-6">Peran</th>
-                  <th className="py-2 pr-6">Status</th>
-                  <th className="py-2 pr-6">Terakhir masuk</th>
-                  {canGrant && <th className="py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id} className="border-t border-slate-200 dark:border-slate-800">
-                    <td className="py-2 pr-6">{user.fullName}</td>
-                    <td className="py-2 pr-6 text-slate-500">{user.email}</td>
-                    <td className="py-2 pr-6">
-                      {user.roles.length > 0 ? user.roles.join(', ') : '—'}
-                    </td>
-                    <td className="py-2 pr-6">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          STATUS_TONE[user.status] ?? STATUS_TONE['SUSPENDED']!
-                        }`}
+          <DataTable className="min-w-full text-sm">
+            <thead className="text-left text-slate-500">
+              <tr>
+                <th scope="col" className="py-2 pr-6">Nama</th>
+                <th scope="col" className="py-2 pr-6">Email</th>
+                <th scope="col" className="py-2 pr-6">Peran</th>
+                <th scope="col" className="py-2 pr-6">Status</th>
+                <th scope="col" className="py-2 pr-6">Terakhir masuk</th>
+                {canGrant && (
+                  <th scope="col" className="py-2">
+                    <span className="sr-only">Aksi</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id} className="border-t border-slate-200 dark:border-slate-800">
+                  <td className="py-2 pr-6">{user.fullName}</td>
+                  <td className="py-2 pr-6 text-slate-500">{user.email}</td>
+                  <td className="py-2 pr-6">
+                    {user.roles.length > 0 ? user.roles.join(', ') : '—'}
+                  </td>
+                  <td className="py-2 pr-6">
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        STATUS_TONE[user.status] ?? STATUS_TONE['SUSPENDED']!
+                      }`}
+                    >
+                      {statusLabel(user.status)}
+                    </span>
+                  </td>
+                  <td className="py-2 pr-6 text-slate-500">
+                    {user.lastLoginAt ? user.lastLoginAt.slice(0, 10) : 'belum pernah'}
+                  </td>
+                  {canGrant && (
+                    <td className="py-2">
+                      <button
+                        onClick={() => setGrantFor(user)}
+                        className="text-sm text-brand-600 underline"
                       >
-                        {statusLabel(user.status)}
-                      </span>
+                        Hak khusus
+                      </button>
                     </td>
-                    <td className="py-2 pr-6 text-slate-500">
-                      {user.lastLoginAt ? user.lastLoginAt.slice(0, 10) : 'belum pernah'}
-                    </td>
-                    {canGrant && (
-                      <td className="py-2">
-                        <button
-                          onClick={() => setGrantFor(user)}
-                          className="text-sm text-brand-600 underline"
-                        >
-                          Hak khusus
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
         )}
       </section>
 

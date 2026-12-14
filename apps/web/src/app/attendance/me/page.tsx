@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { flagMessage } from '@/lib/messages.ts';
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -83,16 +84,16 @@ export default function MyAttendancePage() {
 
       <section className="mt-6">
         <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">Rekap harian</h2>
-        <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-left text-sm">
+        <div className="mt-2 rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <DataTable className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
               <tr>
-                <th className="px-4 py-2">Tanggal</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">Masuk</th>
-                <th className="px-4 py-2">Pulang</th>
-                <th className="px-4 py-2">Terlambat</th>
-                <th className="px-4 py-2">Lembur</th>
+                <th scope="col" className="px-4 py-2">Tanggal</th>
+                <th scope="col" className="px-4 py-2">Status</th>
+                <th scope="col" className="px-4 py-2">Masuk</th>
+                <th scope="col" className="px-4 py-2">Pulang</th>
+                <th scope="col" className="px-4 py-2">Terlambat</th>
+                <th scope="col" className="px-4 py-2">Lembur</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -116,7 +117,7 @@ export default function MyAttendancePage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -157,16 +158,16 @@ export default function EmployeesPage() {
         className="mb-4 w-full max-w-md rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
       />
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full text-left text-sm">
+      <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <DataTable className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
             <tr>
-              <th className="px-4 py-3">Nomor</th>
-              <th className="px-4 py-3">Nama</th>
-              <th className="px-4 py-3">NIK</th>
-              <th className="px-4 py-3">Masuk</th>
-              <th className="px-4 py-3">Departemen</th>
-              <th className="px-4 py-3">Status</th>
+              <th scope="col" className="px-4 py-3">Nomor</th>
+              <th scope="col" className="px-4 py-3">Nama</th>
+              <th scope="col" className="px-4 py-3">NIK</th>
+              <th scope="col" className="px-4 py-3">Masuk</th>
+              <th scope="col" className="px-4 py-3">Departemen</th>
+              <th scope="col" className="px-4 py-3">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -222,7 +223,7 @@ export default function EmployeesPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
       <div className="mt-4 flex items-center justify-between text-sm">

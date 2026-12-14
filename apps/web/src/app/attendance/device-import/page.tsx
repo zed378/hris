@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -229,7 +230,14 @@ export default function DeviceImportPage() {
               <p className="border-b border-slate-200 px-4 py-2 text-sm font-medium dark:border-slate-800">
                 Baris bermasalah
               </p>
-              <table className="w-full text-sm">
+              <DataTable className="w-full text-sm">
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">Nomor baris</th>
+                    <th scope="col">Data asli</th>
+                    <th scope="col">Saran perbaikan</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {shown.issues.map((issue) => (
                     <tr
@@ -248,7 +256,7 @@ export default function DeviceImportPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </section>
           )}
         </>

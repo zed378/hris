@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -271,15 +272,15 @@ export default function ShiftsPage() {
             dapat dihitung tanpa jam masuk.
           </p>
         ) : (
-          <div className="mt-2 overflow-x-auto">
-            <table className="min-w-full text-sm">
+          <div className="mt-2">
+            <DataTable className="min-w-full text-sm">
               <thead className="text-left text-slate-500">
                 <tr>
-                  <th className="py-2 pr-6">Kode</th>
-                  <th className="py-2 pr-6">Nama</th>
-                  <th className="py-2 pr-6">Jam</th>
-                  <th className="py-2 pr-6">Toleransi</th>
-                  <th className="py-2">Istirahat</th>
+                  <th scope="col" className="py-2 pr-6">Kode</th>
+                  <th scope="col" className="py-2 pr-6">Nama</th>
+                  <th scope="col" className="py-2 pr-6">Jam</th>
+                  <th scope="col" className="py-2 pr-6">Toleransi</th>
+                  <th scope="col" className="py-2">Istirahat</th>
                 </tr>
               </thead>
               <tbody>
@@ -300,7 +301,7 @@ export default function ShiftsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
       </section>

@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminSession } from './admin-session.tsx';
@@ -310,16 +311,18 @@ function Konsol({
             />
           </div>
 
-          <table className="min-w-full text-sm">
+          <DataTable className="min-w-full text-sm">
             <thead className="text-left text-slate-500">
               <tr>
-                <th className="px-4 py-2">Kode</th>
-                <th className="px-4 py-2">Nama</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">Paket</th>
-                <th className="px-4 py-2">Modul</th>
-                <th className="px-4 py-2">Pengguna</th>
-                <th className="px-4 py-2" />
+                <th scope="col" className="px-4 py-2">Kode</th>
+                <th scope="col" className="px-4 py-2">Nama</th>
+                <th scope="col" className="px-4 py-2">Status</th>
+                <th scope="col" className="px-4 py-2">Paket</th>
+                <th scope="col" className="px-4 py-2">Modul</th>
+                <th scope="col" className="px-4 py-2">Pengguna</th>
+                <th scope="col" className="px-4 py-2">
+                  <span className="sr-only">Aksi</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -350,7 +353,7 @@ function Konsol({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </section>
 
         {detail && (

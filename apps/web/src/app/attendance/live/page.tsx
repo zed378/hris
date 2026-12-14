@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { punchSources } from '@/lib/messages.ts';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -227,14 +228,14 @@ export default function LivePage() {
         </p>
       ) : (
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="w-full text-sm">
+          <DataTable className="w-full text-sm">
             <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <tr>
-                <th className="px-3 py-2 font-medium">Waktu</th>
-                <th className="px-3 py-2 font-medium">Karyawan</th>
-                <th className="px-3 py-2 font-medium">Jenis</th>
-                <th className="px-3 py-2 font-medium">Sumber</th>
-                <th className="px-3 py-2 font-medium">Skor</th>
+                <th scope="col" className="px-3 py-2 font-medium">Waktu</th>
+                <th scope="col" className="px-3 py-2 font-medium">Karyawan</th>
+                <th scope="col" className="px-3 py-2 font-medium">Jenis</th>
+                <th scope="col" className="px-3 py-2 font-medium">Sumber</th>
+                <th scope="col" className="px-3 py-2 font-medium">Skor</th>
               </tr>
             </thead>
             <tbody>
@@ -275,7 +276,7 @@ export default function LivePage() {
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
 

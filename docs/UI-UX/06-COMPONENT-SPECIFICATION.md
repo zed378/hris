@@ -67,7 +67,7 @@ The home dashboard defines a local `Kartu` (label, value, hint, `href`, `tone`).
 
 ### `DataTable`
 
-17 `<table>` elements, 13 wrapped in `overflow-x-auto`. Must: always wrapped for horizontal scroll; `<th scope="col">`; numeric columns right-aligned with `tabular-nums`; an empty state inside the table region, not instead of the page.
+All 17 tables use `DataTable` for horizontal scrolling and `<th scope="col">` for column headers. Right-align numeric columns with `tabular-nums` and keep empty states inside the table region.
 
 ### `StatusBadge`
 

@@ -34,7 +34,7 @@ The accessibility target, what the frontend does today, and the gaps in priority
 | A-6 | **Field errors are not tied to fields.** Field-level errors render on 2 pages (register, sites); nowhere with `aria-describedby` / `aria-invalid` | 0 `htmlFor`, 1 `aria-` attribute in the codebase | 3.3.1, 3.3.3, 1.3.1 | `Field` component (`12-FORM-UX.md`) |
 | A-7 | **No skip link** past a sidebar of up to 27 links | 0 `sr-only` | 2.4.1 Bypass Blocks | "Lewati ke konten" link as the first focusable element |
 | A-8 | **Landmarks incomplete.** `<aside>`, `<header>`, `<main>` exist; the sidebar `<nav>` has no label; the group headings are `<p>` | — | 1.3.1 | `<nav aria-label="Navigasi utama">`; group headings as headings or `aria-labelledby` groups |
-| A-9 | **Table headers lack `scope`** | 17 tables | 1.3.1 | `<th scope="col">` in `DataTable` |
+| A-9 | Resolved in PF-03 | All 17 tables | 1.3.1 | `DataTable` callers supply `<th scope="col">` for every column header |
 | A-10 | **Images:** 1 `alt` attribute in the codebase; attendance photos in the review queue need a text alternative ("Foto presensi Sari, 08.02") | 1 `alt` | 1.1.1 | `alt` on every `<img>` |
 | A-11 | **Contrast unverified.** `text-slate-400` on white (hints, group headings) is likely below 4.5:1; `text-slate-500` on `slate-50` is borderline | Not measured | 1.4.3 | Measure; move small text to `slate-600` / dark `slate-300` |
 | A-12 | **Touch targets** of secondary buttons (`px-3 py-1.5 text-sm`, ≈ 32 px tall) and table link actions are below 44 px on phones | — | 2.5.8 Target Size (24 px min AA) | Meets AA's 24 px; raise to 44 px on pocket pages |

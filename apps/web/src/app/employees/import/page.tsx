@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
@@ -252,12 +253,12 @@ export default function ImportPage() {
                     ` (menampilkan ${preview.sampleErrors.length} dari ${preview.errorRows})`}
                 </p>
 
-                <table className="mt-3 w-full text-left text-sm">
+                <DataTable className="mt-3 w-full text-left text-sm">
                   <thead className="text-xs uppercase text-slate-400">
                     <tr>
-                      <th className="w-16 pb-2">Baris</th>
-                      <th className="pb-2">Nama</th>
-                      <th className="pb-2">Masalah</th>
+                      <th scope="col" className="w-16 pb-2">Baris</th>
+                      <th scope="col" className="pb-2">Nama</th>
+                      <th scope="col" className="pb-2">Masalah</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -276,7 +277,7 @@ export default function ImportPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
 
                 <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                   Perbaiki di Excel lalu unggah ulang. Baris yang sudah tersimpan akan

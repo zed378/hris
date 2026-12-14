@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -192,15 +193,15 @@ export default function LeaveCalendarPage() {
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <table className="text-sm">
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <DataTable className="text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800">
-                <th className="sticky left-0 z-10 bg-white px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+                <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                   Karyawan
                 </th>
                 {days.map((iso) => (
-                  <th
+                  <th scope="col"
                     key={iso}
                     className={`w-7 px-0 py-2 text-center text-xs font-medium ${
                       isWeekend(iso)
@@ -273,7 +274,7 @@ export default function LeaveCalendarPage() {
                 })}
               </tr>
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
     </AppShell>

@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -148,7 +149,13 @@ export default function MyPayslipsPage() {
 
             {detail?.id === slip.id && (
               <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-                <table className="w-full text-sm">
+                <DataTable className="w-full text-sm">
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">Komponen gaji</th>
+                      <th scope="col">Jumlah</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {detail.lines.map((line) => (
                       <tr
@@ -183,7 +190,7 @@ export default function MyPayslipsPage() {
                       </td>
                     </tr>
                   </tbody>
-                </table>
+                </DataTable>
 
                 <div className="mt-3 rounded-md bg-slate-50 p-3 text-xs dark:bg-slate-800/50">
                   <p className="font-medium text-slate-600 dark:text-slate-300">

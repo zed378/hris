@@ -1,5 +1,6 @@
 'use client';
 
+import { DataTable } from '@/components/data-table.tsx';
 import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -177,16 +178,16 @@ export default function LeavePoliciesPage() {
         </p>
       </header>
 
-      <section className="mb-6 overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full text-sm">
+      <section className="mb-6 rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <DataTable className="w-full text-sm">
           <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <tr>
-              <th className="px-3 py-2 font-medium">Jenis</th>
-              <th className="px-3 py-2 font-medium">Kuota</th>
-              <th className="px-3 py-2 font-medium">Masa kerja min.</th>
-              <th className="px-3 py-2 font-medium">Potong saldo</th>
-              <th className="px-3 py-2 font-medium">Lampiran</th>
-              <th className="px-3 py-2 font-medium">Berbayar</th>
+              <th scope="col" className="px-3 py-2 font-medium">Jenis</th>
+              <th scope="col" className="px-3 py-2 font-medium">Kuota</th>
+              <th scope="col" className="px-3 py-2 font-medium">Masa kerja min.</th>
+              <th scope="col" className="px-3 py-2 font-medium">Potong saldo</th>
+              <th scope="col" className="px-3 py-2 font-medium">Lampiran</th>
+              <th scope="col" className="px-3 py-2 font-medium">Berbayar</th>
             </tr>
           </thead>
           <tbody>
@@ -230,7 +231,7 @@ export default function LeavePoliciesPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </section>
 
       <h2 className="mb-3 text-sm font-medium">Saldo per karyawan</h2>
@@ -339,7 +340,15 @@ export default function LeavePoliciesPage() {
             </div>
 
             {openLedger === balance.id && (
-              <table className="mt-3 w-full text-sm">
+              <DataTable className="mt-3 w-full text-sm">
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">Waktu</th>
+                    <th scope="col">Jenis mutasi</th>
+                    <th scope="col">Perubahan hari</th>
+                    <th scope="col">Catatan</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {ledger.map((row) => (
                     <tr
@@ -363,7 +372,7 @@ export default function LeavePoliciesPage() {
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </article>
         ))}

@@ -28,11 +28,11 @@ As of 2026-10-22 (`PF-02`). The table before that change is in git history; the 
 | Header | Tenant name (links home), "Keluar", and "Menu" when the user has destinations beyond the bar; trial badge and user name from `sm` up |
 | Link back to home | The tenant name in the header, and "Beranda" in the bar |
 | Home dashboard | Cards stack; cards link onward to punch, my leave, my payslip, approvals, and more depending on role and data |
-| Tables | 13 of 17 scroll horizontally in `overflow-x-auto`; **4 do not** and can overflow the page |
+| Tables | `DataTable` wraps all 17 tables across 15 pages in `overflow-x-auto` (PF-03) |
 | Main padding | `p-4` with `pb-24` so the fixed bar never covers the last row; `p-6` from `md` |
 | Punch page | Usable; the most mobile-considered page |
 
-Verified in Chromium at 360 × 740 for the seeded `EMPLOYEE` and `HR_ADMIN`: every menu leaf is in the bar or the drawer, `Esc` closes the drawer, `Tab` stays inside it, focus returns to the control that opened it, navigating closes it, and nothing scrolls horizontally. Not yet checked on a real Android device or in WebKit (§3 item 10, `P3-15`). Tables (`PF-03`) are unchanged.
+Verified in Chromium at 360 × 740 for the seeded `EMPLOYEE` and `HR_ADMIN`: every menu leaf is in the bar or the drawer, `Esc` closes the drawer, `Tab` stays inside it, focus returns to the control that opened it, navigating closes it, and nothing scrolls horizontally. Not yet checked on a real Android device or in WebKit (§3 item 10, `P3-15`).
 
 ## 3. Mobile Navigation — Specification
 
