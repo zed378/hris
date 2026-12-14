@@ -14,7 +14,7 @@ export const GET = defineRoute('GET /api/attendance/work-sites', async (_req, ct
     orderBy: { name: 'asc' },
     select: {
       id: true, code: true, name: true, latitude: true, longitude: true,
-      radiusM: true, maxAccuracyM: true, ipRanges: true,
+      radiusM: true, maxAccuracyM: true, ipRanges: ctx.access.permissions.includes('attendance.shift.manage'),
     },
   });
 

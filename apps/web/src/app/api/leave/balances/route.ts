@@ -56,7 +56,11 @@ export const GET = defineRoute('GET /api/leave/balances', async (req, ctx) => {
   // riwayat mutasi seluruh jenis cuti untuk setiap pembukaan halaman adalah
   // ratusan baris yang hampir tidak pernah dilihat.
   const balanceId = url.searchParams.get('ledgerFor');
-  const ledger = balanceId ? await readLedger(ctx.tx, ctx.tenantId, balanceId) : undefined;
+  if (balanceId !== null && !z.string().uuid().safeParse(balanceId).success) {
+    return apiError(400, ErrorCode.VALIDATION_FAILED, 'Invalid ledgerFor', ctx.correlationId);
+  }
+  const ledger = balanceId ? await readLedger(ctx.tx, ctx.tenantId, employeeId, balanceId) : undefined;
+  if (ledger === null) return apiError(404, ErrorCode.NOT_FOUND, 'Balance not found', ctx.correlationId);
 
   return NextResponse.json({ balances, ...(ledger ? { ledger } : {}) });
 });

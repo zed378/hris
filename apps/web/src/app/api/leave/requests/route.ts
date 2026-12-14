@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ErrorCode, ErrorReason } from '@hrms/contracts';
 import { submitRequest, listRequests, LeaveError } from '@hrms/core/leave';
+import { selfAndDirectReports } from '@hrms/core/employee';
 import { defineRoute, apiError } from '@/lib/define-route.ts';
 import { leaveErrorResponse } from '@/lib/leave-error.ts';
 
@@ -14,11 +15,6 @@ const READ_TEAM = 'leave.request.read.team';
 export const GET = defineRoute('GET /api/leave/requests', async (req, ctx) => {
   const url = new URL(req.url);
   const scope = url.searchParams.get('scope') ?? 'own';
-
-  const me = await ctx.tx.employee.findFirst({
-    where: { tenantId: ctx.tenantId, email: ctx.email },
-    select: { id: true },
-  });
 
   // Cakupan dibatasi izin, bukan parameter. Klien yang meminta `all` tanpa izin
   // menerima daftarnya sendiri — bukan galat, karena itu memang yang berhak ia
@@ -38,13 +34,25 @@ export const GET = defineRoute('GET /api/leave/requests', async (req, ctx) => {
   if (scope === 'all' && (canReadAll || canReadTeam)) {
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
+    if ([from, to].some((day) => day && !z.iso.date().safeParse(day).success)) {
+      return apiError(400, ErrorCode.VALIDATION_FAILED, 'Invalid date range', ctx.correlationId);
+    }
+    const team = canReadAll ? undefined : {
+      employeeIds: await selfAndDirectReports(ctx.tx, ctx.tenantId, ctx.email, true),
+      approverId: ctx.userId,
+    };
     return NextResponse.json({
       requests: await listRequests(ctx.tx, ctx.tenantId, {
+        ...(team ? { team } : {}),
         ...(from && to ? { from: new Date(from), to: new Date(to) } : {}),
       }),
     });
   }
 
+  const me = await ctx.tx.employee.findFirst({
+    where: { tenantId: ctx.tenantId, email: ctx.email },
+    select: { id: true },
+  });
   if (!me) {
     return apiError(
       404,

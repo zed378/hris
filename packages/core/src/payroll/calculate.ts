@@ -526,8 +526,8 @@ export async function finishRun(
 
   const counted = totals._count._all;
 
-  const updated = await tx.payrollRun.update({
-    where: { id: runId },
+  const updated = await tx.payrollRun.updateMany({
+    where: { id: runId, tenantId, status: 'CALCULATING' },
     data: {
       status: failures.length > 0 && counted === 0 ? 'FAILED' : 'CALCULATED',
       employeeCount: counted,
@@ -542,20 +542,26 @@ export async function finishRun(
     },
   });
 
-  await writeAudit(tx, tenantId, {
-    action: 'payroll.run.calculated',
-    entityType: 'payroll_run',
-    entityId: runId,
-    actorUserId,
-    after: { employeeCount: counted, failures: failures.length },
+  const run = await tx.payrollRun.findFirstOrThrow({
+    where: { tenantId, id: runId },
+    select: { runNumber: true, employeeCount: true, totalGross: true, totalNet: true },
   });
+  if (updated.count) {
+    await writeAudit(tx, tenantId, {
+      action: 'payroll.run.calculated',
+      entityType: 'payroll_run',
+      entityId: runId,
+      actorUserId,
+      after: { employeeCount: counted, failures: failures.length },
+    });
+  }
 
   return {
     runId,
-    runNumber: updated.runNumber,
-    employeeCount: counted,
-    totalGross: (totals._sum.gross ?? ZERO).toString(),
-    totalNet: (totals._sum.net ?? ZERO).toString(),
+    runNumber: run.runNumber,
+    employeeCount: run.employeeCount,
+    totalGross: run.totalGross.toString(),
+    totalNet: run.totalNet.toString(),
     failures: [...failures],
   };
 }

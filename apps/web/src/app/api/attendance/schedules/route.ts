@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ErrorCode } from '@hrms/contracts';
 import { generateSchedules, ScheduleError } from '@hrms/core/attendance';
+import { selfAndDirectReports } from '@hrms/core/employee';
 import { writeAudit } from '@hrms/db';
 import { defineRoute, apiError } from '@/lib/define-route.ts';
 
@@ -35,11 +36,20 @@ export const GET = defineRoute('GET /api/attendance/schedules', async (req, ctx)
   const from = new Date(`${parsed.data.from}T00:00:00.000Z`);
   const to = new Date(`${parsed.data.to}T00:00:00.000Z`);
 
+  const permissions = ctx.access.permissions;
+  const unrestricted = permissions.includes('attendance.shift.manage') || permissions.includes('attendance.record.read.all');
+  const allowed = unrestricted ? null : await selfAndDirectReports(
+    ctx.tx, ctx.tenantId, ctx.email, permissions.includes('attendance.record.read.team'),
+  );
+  const requested = parsed.data.employeeId;
+  if (requested && allowed && !allowed.includes(requested.toLowerCase())) {
+    return apiError(403, ErrorCode.PERMISSION_DENIED, 'Schedule outside your scope', ctx.correlationId);
+  }
   const schedules = await ctx.tx.schedule.findMany({
     where: {
       tenantId: ctx.tenantId,
       workDate: { gte: from, lte: to },
-      ...(parsed.data.employeeId ? { employeeId: parsed.data.employeeId } : {}),
+      ...(requested ? { employeeId: requested } : allowed ? { employeeId: { in: allowed } } : {}),
     },
     orderBy: [{ workDate: 'asc' }],
     // Dibatasi supaya permintaan tanpa `employeeId` pada rentang setahun tidak

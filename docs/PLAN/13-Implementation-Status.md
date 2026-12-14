@@ -1142,7 +1142,10 @@ What is not locked behind Gate C but is still unbuilt:
   and the portability export — is running and proven.
 - ~~**Web Push**~~ — **done.** `NotificationChannel.WEB_PUSH` has been in the
   enum since the notification module was built with not one producer; it is now
-  filled. A leave decision sends a push to all of the requester's devices — its
+  filled. A leave decision targets the requester's devices registered with FCM,
+  Mozilla, Windows or Apple Push. Registration and delivery both check the HTTPS
+  service host, credentials and port. Delivery removes older subscriptions that
+  fail this check without contacting the endpoint. The decision's
   two topics were previously `drain`ed, recorded and discarded, so the most
   awaited answer in this system was visible only to whoever opened the app
   themselves.

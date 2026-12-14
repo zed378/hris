@@ -21,7 +21,7 @@ import { checkOfficeNetwork } from './office-network.ts';
 export class PunchError extends Error {
   constructor(
     message: string,
-    readonly kind: 'not_found' | 'duplicate' | 'locked' | 'blocked',
+    readonly kind: 'not_found' | 'duplicate' | 'locked' | 'blocked' | 'forbidden',
     /** Which refusal, for the frontend's own text (ADR-037). */
     readonly reason?: ErrorReason,
     readonly details?: Record<string, string[]>,
@@ -84,6 +84,7 @@ export async function recordPunch(
     select: { id: true },
   });
   if (!employee) throw new PunchError('Employee not found', 'not_found');
+  if (input.source === 'MANUAL') await refuseOwnPunch(tx, tenantId, employee.id, actorUserId);
 
   const timeZone = await tenantTimeZone(tx, tenantId);
 
@@ -106,7 +107,7 @@ export async function recordPunch(
   const latitude = consent.location ? (input.latitude ?? null) : null;
   const longitude = consent.location ? (input.longitude ?? null) : null;
   const accuracyM = consent.location ? (input.accuracyM ?? null) : null;
-  const photoKey = consent.photo ? (input.photoKey ?? null) : null;
+  let photoKey = consent.photo ? (input.photoKey ?? null) : null;
 
   // A resend is checked BEFORE inserting, not caught afterwards.
   //
@@ -313,6 +314,15 @@ export async function recordPunch(
     (input.punchedAt.getTime() - serverNow.getTime()) / 1000,
   );
 
+  let photoReused = false;
+  if (photoKey) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId + ':' + photoKey}, 0))`;
+    const previous = await tx.punchLog.findFirst({ where: { tenantId, photoKey }, select: { id: true } });
+    if (previous) {
+      photoKey = null;
+      photoReused = true;
+    }
+  }
   const assessment = assessTrust({
     source: input.source,
     distanceM,
@@ -320,6 +330,7 @@ export async function recordPunch(
     accuracyM,
     maxAccuracyM,
     hasPhoto: Boolean(photoKey),
+    photoReused,
     // An offline punch is sent later; a time difference there is normal and not
     // a signal. Only a punch sent immediately is scored on it.
     clockSkewSeconds: input.source === 'DEVICE' ? null : clockSkewSeconds,
@@ -470,6 +481,7 @@ export async function reviewPunch(
     select: { id: true, review: true, employeeId: true },
   });
   if (!punch) throw new PunchError('Punch not found', 'not_found');
+  await refuseOwnPunch(tx, tenantId, punch.employeeId, actorUserId);
 
   await tx.punchLog.update({
     where: { id: decision.punchId },
@@ -489,4 +501,12 @@ export async function reviewPunch(
     before: { review: punch.review },
     after: { review: decision.approve ? 'APPROVED' : 'REJECTED', note: decision.note },
   });
+}
+
+async function refuseOwnPunch(tx: TenantClient, tenantId: string, employeeId: string, actorUserId: string) {
+  const matches = await tx.$queryRaw<{ id: string }[]>`
+    SELECT e.id FROM employee.employees e
+    JOIN auth.users u ON u.tenant_id = e.tenant_id AND lower(u.email) = lower(btrim(e.email))
+    WHERE e.tenant_id = ${tenantId}::uuid AND e.id = ${employeeId}::uuid AND u.id = ${actorUserId}::uuid`;
+  if (matches.length) throw new PunchError('Cannot review or enter your own punch', 'forbidden');
 }

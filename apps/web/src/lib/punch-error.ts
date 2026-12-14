@@ -17,6 +17,8 @@ import { apiError } from './define-route.ts';
  */
 export function punchErrorResponse(error: PunchError, correlationId: string): NextResponse<ApiError> {
   switch (error.kind) {
+    case 'forbidden':
+      return apiError(403, ErrorCode.PERMISSION_DENIED, error.message, correlationId);
     case 'locked':
       return apiError(409, ErrorCode.CONFLICT, error.message, correlationId, error.details, error.reason);
     case 'blocked':

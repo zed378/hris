@@ -1,3 +1,4 @@
+export { selfAndDirectReports } from './scope.ts';
 export {
   listEmployees,
   getEmployee,

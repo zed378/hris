@@ -71,6 +71,15 @@ export function pushPublicKey(): string | null {
   return vapid()?.publicKey ?? null;
 }
 
+export function isPushEndpoint(endpoint: string): boolean {
+  const url = URL.parse(endpoint);
+  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password) return false;
+  return url.hostname === 'fcm.googleapis.com' ||
+    ['.push.services.mozilla.com', '.notify.windows.com', '.push.apple.com'].some(
+      (suffix) => url.hostname.length > suffix.length && url.hostname.endsWith(suffix),
+    );
+}
+
 export async function saveSubscription(
   tx: TenantClient,
   tenantId: string,
@@ -113,9 +122,10 @@ export async function saveSubscription(
 export async function removeSubscription(
   tx: TenantClient,
   tenantId: string,
+  userId: string,
   endpoint: string,
 ): Promise<boolean> {
-  const removed = await tx.pushSubscription.deleteMany({ where: { tenantId, endpoint } });
+  const removed = await tx.pushSubscription.deleteMany({ where: { tenantId, userId, endpoint } });
   return removed.count > 0;
 }
 
@@ -150,7 +160,6 @@ export async function sendPush(
 ): Promise<PushResult> {
   const keys = vapid();
   const result: PushResult = { sent: 0, pruned: 0, failed: 0 };
-  if (!keys) return result;
 
   const subscriptions = await tx.pushSubscription.findMany({
     where: { tenantId, userId },
@@ -158,10 +167,16 @@ export async function sendPush(
   });
   if (subscriptions.length === 0) return result;
 
-  webpush.setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
+  if (keys) webpush.setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
   const body = JSON.stringify(payload);
 
   for (const subscription of subscriptions) {
+    if (!isPushEndpoint(subscription.endpoint)) {
+      const removed = await tx.pushSubscription.deleteMany({ where: { id: subscription.id, tenantId, userId } });
+      result.pruned += removed.count;
+      continue;
+    }
+    if (!keys) continue;
     try {
       await webpush.sendNotification(
         {
@@ -205,7 +220,7 @@ export async function sendPush(
       }
 
       result.failed += 1;
-      log.warn({ scope: 'push', tenantId, userId, status, error });
+      log.warn({ scope: 'push', tenantId, userId, status });
     }
   }
 

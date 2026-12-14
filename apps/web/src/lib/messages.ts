@@ -186,6 +186,7 @@ const flags = new Map(Object.entries({
   LOCATION_CONSENT_WITHHELD: 'Tanpa lokasi karena persetujuan lokasi tidak diberikan', NO_LOCATION: 'Lokasi tidak tersedia',
   OUTSIDE_GEOFENCE: 'Di luar radius lokasi kerja', LOW_GPS_ACCURACY: 'Akurasi lokasi rendah',
   PHOTO_CONSENT_WITHHELD: 'Tanpa foto karena persetujuan foto tidak diberikan', NO_PHOTO: 'Foto tidak tersedia',
+  PHOTO_REUSED: 'Foto sudah digunakan untuk presensi lain',
   CLOCK_SKEW: 'Waktu perangkat berbeda dari waktu pencatatan', MOCK_LOCATION: 'Perangkat melaporkan lokasi simulasi',
 }));
 

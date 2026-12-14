@@ -480,6 +480,7 @@ export async function adjustBalance(
 export async function readLedger(
   tx: TenantClient,
   tenantId: string,
+  employeeId: string,
   balanceId: string,
   limit = 100,
 ): Promise<
@@ -490,15 +491,15 @@ export async function readLedger(
     note: string | null;
     referenceId: string | null;
     createdAt: string;
-  }>
+  }> | null
 > {
-  const rows = await tx.balanceLedger.findMany({
-    where: { tenantId, balanceId },
-    orderBy: { createdAt: 'desc' },
-    take: limit,
+  const balance = await tx.leaveBalance.findFirst({
+    where: { tenantId, employeeId, id: balanceId },
+    select: { ledger: { orderBy: { createdAt: 'desc' }, take: limit } },
   });
+  if (!balance) return null;
 
-  return rows.map((row) => ({
+  return balance.ledger.map((row) => ({
     // `BigInt` cannot be serialised to JSON. Converted here, at the module
     // boundary, rather than left for every caller to remember.
     id: String(row.id),

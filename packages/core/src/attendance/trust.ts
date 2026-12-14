@@ -47,6 +47,7 @@ export interface TrustInput {
     autoApproveThreshold: number;
   };
   hasPhoto: boolean;
+  photoReused?: boolean;
   /** The device clock's offset from the server clock, in seconds. */
   clockSkewSeconds: number | null;
   /** The device reports a mock location. Only available in the native app. */
@@ -217,7 +218,9 @@ export function assessTrust(input: TrustInput): TrustAssessment {
   }
 
   // --- Photo evidence ------------------------------------------------------------
-  if (!input.hasPhoto) {
+  if (input.photoReused) {
+    flags.push({ code: 'PHOTO_REUSED', penalty: 50, message: 'Photo already used on another punch' });
+  } else if (!input.hasPhoto) {
     flags.push(
       input.consentWithheld?.photo
         ? {

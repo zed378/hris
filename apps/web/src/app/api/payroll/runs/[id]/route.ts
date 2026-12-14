@@ -120,10 +120,11 @@ export const POST = defineRoute('POST /api/payroll/runs/[id]', async (req, ctx) 
         );
       }
 
-      await ctx.tx.payrollRun.update({
-        where: { id: runId },
+      const started = await ctx.tx.payrollRun.updateMany({
+        where: { id: runId, tenantId: ctx.tenantId, status: run.status },
         data: { status: 'CALCULATING', lastError: null },
       });
+      if (!started.count) return apiError(409, ErrorCode.CONFLICT, 'Run status changed', ctx.correlationId);
 
       await publishEvent(ctx.tx, ctx.tenantId, {
         topic: EventTopic.PAYROLL_RUN_REQUESTED,
@@ -166,12 +167,17 @@ export const POST = defineRoute('POST /api/payroll/runs/[id]', async (req, ctx) 
         );
       }
 
-      const approved = await ctx.tx.payrollRun.update({
-        where: { id: runId },
+      const approved = await ctx.tx.payrollRun.updateMany({
+        where: { id: runId, tenantId: ctx.tenantId, status: run.status },
         data: { status: 'APPROVED', approvedAt: new Date(), approvedBy: ctx.userId },
-        select: { id: true, status: true },
       });
-      return NextResponse.json(approved);
+      if (!approved.count) return apiError(409, ErrorCode.CONFLICT, 'Run status changed', ctx.correlationId);
+      await writeAudit(ctx.tx, ctx.tenantId, {
+        action: 'payroll.run.approved', entityType: 'payroll_run', entityId: runId,
+        actorUserId: ctx.userId, correlationId: ctx.correlationId,
+        before: { status: run.status }, after: { status: 'APPROVED' },
+      });
+      return NextResponse.json({ id: runId, status: 'APPROVED' });
     }
 
     if (parsed.data.action === 'markPaid') {
@@ -215,11 +221,12 @@ export const POST = defineRoute('POST /api/payroll/runs/[id]', async (req, ctx) 
         );
       }
 
-      const paid = await ctx.tx.payrollRun.update({
-        where: { id: runId },
-        data: { status: 'PAID', paidAt: new Date() },
-        select: { id: true, status: true, paidAt: true },
+      const paidAt = new Date();
+      const paid = await ctx.tx.payrollRun.updateMany({
+        where: { id: runId, tenantId: ctx.tenantId, status: run.status },
+        data: { status: 'PAID', paidAt },
       });
+      if (!paid.count) return apiError(409, ErrorCode.CONFLICT, 'Run status changed', ctx.correlationId);
 
       await writeAudit(ctx.tx, ctx.tenantId, {
         action: 'payroll.run.paid',
@@ -227,21 +234,37 @@ export const POST = defineRoute('POST /api/payroll/runs/[id]', async (req, ctx) 
         entityId: runId,
         actorUserId: ctx.userId,
         correlationId: ctx.correlationId,
-        after: { paidAt: paid.paidAt, reference: parsed.data.reference ?? null },
+        after: { paidAt, reference: parsed.data.reference ?? null },
       });
 
-      return NextResponse.json(paid);
+      return NextResponse.json({ id: runId, status: 'PAID', paidAt });
     }
 
     // Cancellation. Its payslips are NOT deleted — a cancelled run can still be
     // inspected, and the partial unique index excludes the CANCELLED status so
     // that period reopens for a new run.
-    const cancelled = await ctx.tx.payrollRun.update({
-      where: { id: runId },
-      data: { status: 'CANCELLED', lastError: `Dibatalkan: ${parsed.data.reason}` },
-      select: { id: true, status: true },
+    const run = await ctx.tx.payrollRun.findFirst({
+      where: { id: runId, tenantId: ctx.tenantId }, select: { status: true },
     });
-    return NextResponse.json(cancelled);
+    if (!run) return apiError(404, ErrorCode.NOT_FOUND, 'Run not found', ctx.correlationId);
+    if (run.status === 'APPROVED') {
+      if (!ctx.access.permissions.includes(APPROVE)) {
+        return apiError(403, ErrorCode.PERMISSION_DENIED, 'Approval permission required', ctx.correlationId);
+      }
+    } else if (!['DRAFT', 'CALCULATING', 'CALCULATED', 'FAILED'].includes(run.status)) {
+      return apiError(409, ErrorCode.CONFLICT, 'Run cannot be cancelled', ctx.correlationId);
+    }
+    const cancelled = await ctx.tx.payrollRun.updateMany({
+      where: { id: runId, tenantId: ctx.tenantId, status: run.status },
+      data: { status: 'CANCELLED', lastError: `Cancelled: ${parsed.data.reason}` },
+    });
+    if (!cancelled.count) return apiError(409, ErrorCode.CONFLICT, 'Run status changed', ctx.correlationId);
+    await writeAudit(ctx.tx, ctx.tenantId, {
+      action: 'payroll.run.cancelled', entityType: 'payroll_run', entityId: runId,
+      actorUserId: ctx.userId, correlationId: ctx.correlationId,
+      before: { status: run.status }, after: { status: 'CANCELLED', reason: parsed.data.reason },
+    });
+    return NextResponse.json({ id: runId, status: 'CANCELLED' });
   } catch (error) {
     if (error instanceof PayrollError) {
       return apiError(

@@ -13,6 +13,7 @@ export {
 } from './templates.ts';
 export {
   saveSubscription,
+  isPushEndpoint,
   removeSubscription,
   removeUserSubscriptions,
   sendPush,

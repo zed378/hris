@@ -681,13 +681,20 @@ export async function cancelRequest(
 export async function listRequests(
   tx: TenantClient,
   tenantId: string,
-  filter: { employeeId?: string; approverId?: string; status?: string; from?: Date; to?: Date },
+  filter: {
+    employeeId?: string; approverId?: string; status?: string; from?: Date; to?: Date;
+    team?: { employeeIds: string[]; approverId: string };
+  },
 ): Promise<RequestView[]> {
   const rows = await tx.leaveRequest.findMany({
     where: {
       tenantId,
       ...(filter.employeeId ? { employeeId: filter.employeeId } : {}),
       ...(filter.approverId ? { currentApproverId: filter.approverId } : {}),
+      ...(filter.team ? { OR: [
+        { employeeId: { in: filter.team.employeeIds } },
+        { currentApproverId: filter.team.approverId },
+      ] } : {}),
       ...(filter.status ? { status: filter.status as never } : {}),
       ...(filter.from && filter.to
         ? { startDate: { lte: filter.to }, endDate: { gte: filter.from } }

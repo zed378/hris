@@ -4,6 +4,7 @@ import { ErrorCode } from '@hrms/contracts';
 import {
   saveSubscription,
   removeSubscription,
+  isPushEndpoint,
   pushConfigured,
   pushPublicKey,
 } from '@hrms/core/notification';
@@ -49,7 +50,7 @@ export const GET = defineRoute('GET /api/notifications/subscriptions', async (_r
 });
 
 const subscribeSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.string().url().max(2000).refine(isPushEndpoint),
   keys: z.object({
     p256dh: z.string().min(10).max(200),
     auth: z.string().min(10).max(200),
@@ -80,6 +81,6 @@ export const DELETE = defineRoute('DELETE /api/notifications/subscriptions', asy
     return apiError(400, ErrorCode.VALIDATION_FAILED, 'Invalid endpoint', ctx.correlationId);
   }
 
-  const removed = await removeSubscription(ctx.tx, ctx.tenantId, parsed.data.endpoint);
+  const removed = await removeSubscription(ctx.tx, ctx.tenantId, ctx.userId, parsed.data.endpoint);
   return NextResponse.json({ removed });
 });
