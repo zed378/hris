@@ -2,8 +2,8 @@
 
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
-**Last updated**: 2026-10-22 — `P6-24` DONE (English backend, `error.reason`, Indonesian emails and push)
-**Overall**: 86 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 9 since
+**Last updated**: 2026-12-14 — `PF-04`, `P3-18`, `P5-16`, `P6-19` DONE; `PF-20` and `PF-03` WIP (browser checks pending)
+**Overall**: 94 / 152 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 17 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -41,15 +41,15 @@ In order. Each is unblocked today.
 
 | Phase | Tasks | Done | Status |
 |---|---|---|---|
-| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 14 | 6 | **Open** — spikes, discovery, CI, staging never done |
+| [0 — Foundation and Proof](./PHASE-0-FOUNDATION.md) | 14 | 7 | **Open** — spikes, discovery, CI, staging never done |
 | [1 — Core Platform](./PHASE-1-CORE-PLATFORM.md) | 18 | 15 | Delivered; CI gates local only; no error tracking or uptime check |
-| [2 — Employees](./PHASE-2-EMPLOYEES.md) | 10 | 7 | Delivered; **Gate A untested**; unmask audit missing |
-| [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 19 | 12 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
-| [4 — Leave](./PHASE-4-LEAVE.md) | 13 | 10 | Delivered; control tests missing |
-| [5 — Payroll](./PHASE-5-PAYROLL.md) | 20 | 8 | Framework delivered; **statutory work blocked by Gate C** |
-| [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 24 | 10 | Delivered except billing and WhatsApp; security findings and language work open |
-| [S — Service Split](./PHASE-S-SERVICE-SPLIT.md) | 14 | 9 | **Stopped by decision** (ADR-032): auth stays in-process; stages 6–8 wait for SSO |
-| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 1 | **Track** — runs alongside |
+| [2 — Employees](./PHASE-2-EMPLOYEES.md) | 10 | 8 | Delivered; **Gate A untested**; unmask audit missing |
+| [3 — Attendance and PWA](./PHASE-3-ATTENDANCE-PWA.md) | 19 | 14 | Delivered; **XFF defect**; devices and Lighthouse unverified; **Gate B untested** |
+| [4 — Leave](./PHASE-4-LEAVE.md) | 13 | 11 | Delivered; control tests missing |
+| [5 — Payroll](./PHASE-5-PAYROLL.md) | 20 | 9 | Framework delivered; **statutory work blocked by Gate C** |
+| [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 24 | 17 | Delivered except billing and WhatsApp; security findings and language work open |
+| [S — Service Split](./PHASE-S-SERVICE-SPLIT.md) | 14 | 10 | **Stopped by decision** (ADR-032): auth stays in-process; stages 6–8 wait for SSO |
+| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 3 | **Track** — runs alongside |
 | 7+ — Expansion | — | — | Not scheduled; Gate D (`DF-07`) |
 
 ---
@@ -132,7 +132,7 @@ In order. Each is unblocked today.
 | P3-15 | Chromium, WebKit, two devices | M | P1 | BLOCKED | devices |
 | P3-16 | Logout wipe on a shared device | S | P1 | BLOCKED | device |
 | P3-17 | Calibrate flagged-ratio threshold | S | P3 | BLOCKED | pilot data |
-| P3-18 | `checkOfficeNetwork` against PostgreSQL | S | P1 | TODO | — |
+| P3-18 | `checkOfficeNetwork` against PostgreSQL | S | P1 | DONE | — |
 | P3-19 | Review queue partial index | — | — | DONE (retro) | — |
 
 ## Phase 4 — Leave
@@ -172,7 +172,7 @@ In order. Each is unblocked today.
 | P5-13 | Parallel run | L | — | BLOCKED | Gate C |
 | P5-14 | THR | M | — | BLOCKED | Gate C |
 | P5-15 | Tenant-user MFA | L | P1 | TODO | — |
-| P5-16 | Payslip isolation tests | S | P2 | TODO | — |
+| P5-16 | Payslip isolation tests | S | P2 | DONE | — |
 | P5-17 | `statutory_configs` endpoint and screen | M | — | BLOCKED | Gate C |
 | P5-18 | PDF payslips | M | — | BLOCKED | Gate C |
 | P5-19 | Bank export | M | — | BLOCKED | Gate C |
@@ -200,7 +200,7 @@ In order. Each is unblocked today.
 | P6-16 | First four alerts | M | P1 | BLOCKED | `OQ-06`, `OQ-09` |
 | P6-17 | Off-host backups and key escrow | M | P1 | BLOCKED | `OQ-02`, `OQ-12` |
 | P6-18 | API documentation (18.1 coverage · 18.2 routes · 18.3 page and secret) | L | P1 | IN PROGRESS | 18.1, 18.2: DONE; 18.3: TODO |
-| P6-19 | Ownership structural test | M | P1 | TODO | — |
+| P6-19 | Ownership structural test | M | P1 | DONE | — |
 | P6-20 | Lockout and timing tests | S | P1 | DONE | — |
 | P6-21 | Morning-peak load test | L | P3 | BLOCKED | P0-10 |
 | P6-22 | Metrics endpoint | — | — | DONE (retro) | — |
@@ -232,7 +232,7 @@ In order. Each is unblocked today.
 |---|---|---|---|---|---|
 | PF-01 | Extract UI components | M | **P0** | DONE | — |
 | PF-02 | Mobile navigation | M | **P0** | DONE | PF-01 |
-| PF-03 | Tables that scroll | S | P1 | TODO | PF-01 |
+| PF-03 | Tables that scroll | S | P1 | WIP | PF-01 |
 | PF-04 | Refused state for 402/403 | M | **P0** | DONE | PF-01 |
 | PF-05 | Offline state beyond punch | S | P2 | TODO | PF-01 |
 | PF-06 | Focus, skip link, nav label | S | P1 | TODO | PF-01 |

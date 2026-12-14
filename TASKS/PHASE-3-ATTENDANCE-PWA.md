@@ -148,7 +148,7 @@
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-office-network.md) |
 | **Priority** | P1 |
 | **Depends on** | — (independent of `P3-12`) |
 | **Plan refs** | `docs/PLAN/23` worked example §17, `docs/PLAN/16` §1 |

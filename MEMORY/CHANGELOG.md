@@ -10,6 +10,20 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-14 — P5-16 / P6-19: payslip and ownership tests
+
+**Security tests** — ([record](./records/2026-12-14-payslip-and-ownership-tests.md))
+- Real-handler payslip coverage proves own-only reads, tenant isolation, and the tenant-scoped boundary of `payroll.payslip.read.all`.
+- Dynamic `.own`/`.team` routes are enumerated from route files and the manifest; each current route has a gateway refusal test for a resource owned by a second employee.
+
+### 2026-12-14 — PF-03 tables at phone width (WIP)
+
+All 17 tables scroll inside `DataTable` and label their columns for screen readers. A test refuses a raw `<table>` elsewhere. The 360 px check of the full signed-in pages remains open. [Record](./records/2026-12-14-pf-03-scrolling-tables.md)
+
+### 2026-12-14 — P3-18 office network on PostgreSQL
+
+Seven integration tests run `checkOfficeNetwork` against PostgreSQL through `withTenant()`. No production change. [Record](./records/2026-12-14-office-network.md)
+
 ### 2026-12-14 — PF-20 Indonesian messages (WIP)
 
 The frontend maps API error codes, reasons and attendance flags to Indonesian. Role and special-access refusals use readable permission labels. Added catalogue and client-source checks. The manual flow review remains open.

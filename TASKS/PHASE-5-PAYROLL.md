@@ -72,7 +72,7 @@
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-payslip-and-ownership-tests.md) |
 | **Priority** | P2 |
 | **Plan refs** | `docs/PLAN/12` Phase 5 DoD, `docs/SECURITY/02` §1 |
 | **Spec required** | No — coverage |

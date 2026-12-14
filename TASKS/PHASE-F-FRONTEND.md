@@ -62,7 +62,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | WIP — all 17 tables converted; 360 px check of the full signed-in pages pending. [Record](../MEMORY/records/2026-12-14-pf-03-scrolling-tables.md) |
 | **Priority** | P1 |
 | **Depends on** | PF-01 |
 | **Plan refs** | `docs/UI-UX/09` §4, `docs/UI-UX/10` A-9 |

@@ -248,7 +248,7 @@
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [record](../MEMORY/records/2026-12-14-payslip-and-ownership-tests.md) |
 | **Priority** | P1 |
 | **Plan refs** | `docs/SECURITY/02` §1(c), `docs/SECURITY/05` Order of Work |
 | **Spec required** | No |
