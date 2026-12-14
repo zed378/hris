@@ -271,7 +271,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | DONE — [record](../MEMORY/records/2026-12-15-pocket-pages.md) |
 | **Priority** | P1 |
 | **Depends on** | PF-01, PF-02 |
 | **Plan refs** | `docs/UI-UX/09` §4 |

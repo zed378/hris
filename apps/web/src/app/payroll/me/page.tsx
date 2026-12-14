@@ -67,16 +67,17 @@ export default function MyPayslipsPage() {
   const { api, refusal } = usePageSession('payroll');
   const [payslips, setPayslips] = useState<PayslipSummary[]>([]);
   const [detail, setDetail] = useState<PayslipDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [opening, setOpening] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
       const response = await api('/api/payroll/payslips');
-      if (response.ok) {
-        setPayslips(((await response.json()) as { payslips: PayslipSummary[] }).payslips);
-      }
-      setLoading(false);
-    })();
+      if (!response.ok) return setState('error');
+      setPayslips(((await response.json()) as { payslips: PayslipSummary[] }).payslips);
+      setState('ready');
+    })().catch(() => setState('error'));
   }, [api]);
 
   const open = useCallback(
@@ -85,9 +86,16 @@ export default function MyPayslipsPage() {
         setDetail(null);
         return;
       }
-      const response = await api(`/api/payroll/payslips?id=${id}`);
-      if (response.ok) {
+      setOpening(id);
+      setFailed(null);
+      try {
+        const response = await api(`/api/payroll/payslips?id=${id}`);
+        if (!response.ok) return setFailed(id);
         setDetail(((await response.json()) as { payslip: PayslipDetail }).payslip);
+      } catch {
+        setFailed(id);
+      } finally {
+        setOpening(null);
       }
     },
     [api, detail],
@@ -102,9 +110,10 @@ export default function MyPayslipsPage() {
         </p>
       </header>
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {state === 'loading' && <p role="status" className="text-sm">Memuat…</p>}
+      {state === 'error' && <p role="alert">Slip gaji gagal dimuat. Muat ulang halaman.</p>}
 
-      {!loading && payslips.length === 0 && (
+      {state === 'ready' && payslips.length === 0 && (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           Belum ada slip gaji.
         </p>
@@ -118,8 +127,9 @@ export default function MyPayslipsPage() {
           >
             <button
               onClick={() => void open(slip.id)}
-              disabled={!slip.released}
-              className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left disabled:cursor-not-allowed"
+              disabled={!slip.released || opening !== null}
+              aria-expanded={detail?.id === slip.id}
+              className="flex min-h-11 w-full flex-col items-start gap-3 p-4 text-left wrap-anywhere disabled:cursor-not-allowed sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
               <div>
                 <p className="font-medium">
@@ -134,7 +144,7 @@ export default function MyPayslipsPage() {
               </div>
 
               {slip.released ? (
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="text-lg font-semibold tabular-nums">{rupiah(slip.net)}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     bruto {rupiah(slip.gross)} · potongan {rupiah(slip.deduction)}
@@ -147,16 +157,18 @@ export default function MyPayslipsPage() {
               )}
             </button>
 
+            {opening === slip.id && <p role="status" className="p-4">Memuat rincian…</p>}
+            {failed === slip.id && <p role="alert" className="p-4">Rincian gagal dimuat. Coba lagi.</p>}
             {detail?.id === slip.id && (
               <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-                <DataTable className="w-full text-sm">
+                <DataTable className="w-full text-sm wrap-anywhere max-sm:block">
                   <thead className="sr-only">
                     <tr>
                       <th scope="col">Komponen gaji</th>
                       <th scope="col">Jumlah</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="max-sm:block max-sm:[&>tr]:grid max-sm:[&>tr]:grid-cols-1 max-sm:[&>tr]:py-2 max-sm:[&_td]:p-0 max-sm:[&_td]:text-left">
                     {detail.lines.map((line) => (
                       <tr
                         key={line.code}
@@ -196,7 +208,7 @@ export default function MyPayslipsPage() {
                   <p className="font-medium text-slate-600 dark:text-slate-300">
                     Data yang dipakai perhitungan
                   </p>
-                  <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-4">
+                  <dl className="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
                     {Object.entries(detail.snapshot).map(([key, value]) => (
                       <div key={key} className="flex justify-between">
                         <dt className="text-slate-500 dark:text-slate-400">

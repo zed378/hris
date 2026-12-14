@@ -1,6 +1,6 @@
 'use client';
 
-import { messageFor, readError } from '@/lib/messages.ts';
+import { messageFor, networkMessage, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -70,7 +70,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 const FIELD =
-  'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
+  'min-h-11 min-w-0 w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -109,7 +109,8 @@ export default function MyLeavePage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
-  const load = useCallback(async () => {
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const fetchLeave = useCallback(async () => {
     const [balanceRes, typeRes, requestRes, userRes] = await Promise.all([
       api('/api/leave/balances'),
       api('/api/leave/types'),
@@ -145,7 +146,13 @@ export default function MyLeavePage() {
       const manager = json.approvers.find((a) => a.isManager);
       if (manager) setForm((f) => (f.approverId ? f : { ...f, approverId: manager.id }));
     }
+    setState(balanceRes.ok && typeRes.ok && requestRes.ok && userRes.ok ? 'ready' : 'error');
   }, [api]);
+
+  const load = useCallback(() => {
+    setState('loading');
+    return fetchLeave().catch(() => setState('error'));
+  }, [fetchLeave]);
 
   useEffect(() => {
     void load();
@@ -192,9 +199,9 @@ export default function MyLeavePage() {
       // `content-type` sengaja tidak dipasang: peramban yang menentukannya
       // sendiri beserta boundary multipart-nya, dan memasangnya manual
       // menghasilkan badan yang tidak dapat diurai server.
-      const response = await api('/api/leave/attachments', { method: 'POST', body });
+      const response = await api('/api/leave/attachments', { method: 'POST', body }).catch(() => null);
 
-      if (response.ok) {
+      if (response?.ok) {
         const json = (await response.json()) as {
           storageKey: string;
           fileName: string;
@@ -203,7 +210,7 @@ export default function MyLeavePage() {
         setLampiran(json);
         setForm((f) => ({ ...f, attachmentKey: json.storageKey }));
       } else {
-        setUnggahError(messageFor(await readError(response)));
+        setUnggahError(response ? messageFor(await readError(response)) : networkMessage);
         setLampiran(null);
         setForm((f) => ({ ...f, attachmentKey: '' }));
       }
@@ -247,9 +254,9 @@ export default function MyLeavePage() {
   const cancel = useCallback(
     async (id: string, nomor: string) => {
       if (!window.confirm(`Batalkan ${nomor}?`)) return;
-      const response = await api(`/api/leave/requests/${id}/decision`, { method: 'DELETE' });
+      const response = await api(`/api/leave/requests/${id}/decision`, { method: 'DELETE' }).catch(() => null);
       setMessage(
-        response.ok
+        response?.ok
           ? { tone: 'ok', text: `${nomor} dibatalkan, saldonya dilepaskan.` }
           : { tone: 'error', text: 'Pembatalan gagal.' },
       );
@@ -262,7 +269,7 @@ export default function MyLeavePage() {
     form.leaveTypeId !== '' &&
     form.approverId !== '' &&
     form.reason.trim().length >= 4 &&
-    !busy &&
+    !busy && !unggahBusy &&
     (!selectedType?.requiresAttachment || form.attachmentKey.trim() !== '');
 
   return (
@@ -274,7 +281,9 @@ export default function MyLeavePage() {
         </p>
       </header>
 
-      <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {state === 'loading' && <p role="status">Memuat…</p>}
+      {state === 'error' && <p role="alert">Data cuti gagal dimuat. Muat ulang halaman.</p>}
+      <section className="mb-5 grid grid-cols-1 gap-3 wrap-anywhere sm:grid-cols-2 lg:grid-cols-3">
         {balances.map((balance) => (
           <div
             key={balance.id}
@@ -341,14 +350,14 @@ export default function MyLeavePage() {
             <button
               onClick={() => void nyalakanNotifikasi()}
               disabled={pushBusy}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="min-h-11 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 sm:w-auto dark:border-slate-700 dark:hover:bg-slate-800"
             >
-              {pushBusy ? 'Menyiapkan…' : 'Nyalakan'}
+              {pushBusy ? <span role="status">Menyiapkan…</span> : 'Nyalakan'}
             </button>
           </div>
 
           {push && !push.ok && (
-            <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <p role="alert" className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               {push.text}
             </p>
           )}
@@ -356,7 +365,7 @@ export default function MyLeavePage() {
       )}
 
       {push?.ok && (
-        <p className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+        <p role="status" className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           Notifikasi menyala di perangkat ini. Ia berhenti otomatis saat Anda keluar.
         </p>
       )}
@@ -364,8 +373,9 @@ export default function MyLeavePage() {
       <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-sm font-medium">Ajukan cuti</h2>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <select
+            aria-label="Jenis cuti"
             value={form.leaveTypeId}
             onChange={(e) => setForm((f) => ({ ...f, leaveTypeId: e.target.value }))}
             className={FIELD}
@@ -379,6 +389,7 @@ export default function MyLeavePage() {
 
           <input
             type="date"
+            aria-label="Tanggal mulai"
             value={form.startDate}
             onChange={(e) =>
               setForm((f) => ({
@@ -393,6 +404,7 @@ export default function MyLeavePage() {
 
           <input
             type="date"
+            aria-label="Tanggal selesai"
             value={form.endDate}
             min={form.startDate}
             onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
@@ -400,6 +412,7 @@ export default function MyLeavePage() {
           />
 
           <select
+            aria-label="Penyetuju"
             value={form.approverId}
             onChange={(e) => setForm((f) => ({ ...f, approverId: e.target.value }))}
             className={FIELD}
@@ -414,8 +427,8 @@ export default function MyLeavePage() {
           </select>
         </div>
 
-        {approvers.length === 0 ? (
-          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+        {state === 'ready' && (approvers.length === 0 ? (
+          <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             Belum ada pengguna yang berwenang menyetujui cuti. Minta admin memberi
             izin persetujuan cuti kepada minimal satu orang — tanpa itu pengajuan
             tidak dapat diputuskan siapa pun.
@@ -427,13 +440,14 @@ export default function MyLeavePage() {
               sendiri. Admin dapat menetapkannya pada data penempatan.
             </p>
           )
-        )}
+        ))}
 
         <input
+          aria-label="Alasan cuti"
           value={form.reason}
           onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
           placeholder="Alasan cuti (minimal 4 karakter)"
-          className={`mt-2 w-full ${FIELD}`}
+          className={`mt-2 ${FIELD}`}
         />
 
         {selectedType?.requiresAttachment && (
@@ -448,15 +462,16 @@ export default function MyLeavePage() {
             */}
             <input
               type="file"
+              aria-label="Lampiran cuti"
               accept="application/pdf,image/jpeg,image/png,image/webp"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) void unggahLampiran(file);
               }}
               disabled={unggahBusy}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm dark:file:bg-slate-800"
+              className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm dark:file:bg-slate-800"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p role="status" className="mt-1 text-xs wrap-anywhere text-slate-500 dark:text-slate-400">
               {unggahBusy
                 ? 'Mengunggah…'
                 : lampiran
@@ -469,13 +484,16 @@ export default function MyLeavePage() {
           </div>
         )}
 
-        <div className="mt-3 flex items-center gap-3">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
-            onClick={() => void submit()}
+            onClick={() => void submit().catch(() => {
+              setBusy(false);
+              setMessage({ tone: 'error', text: networkMessage });
+            })}
             disabled={!canSubmit}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
+            className="min-h-11 w-full rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50 sm:w-auto"
           >
-            {busy ? 'Mengirim…' : 'Ajukan'}
+            {busy ? <span role="status">Mengirim…</span> : 'Ajukan'}
           </button>
           {selectedType && !selectedType.deductFromBalance && (
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -497,7 +515,7 @@ export default function MyLeavePage() {
         )}
       </section>
 
-      {requests.length === 0 ? (
+      {state === 'ready' && requests.length === 0 ? (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           Belum ada pengajuan cuti.
         </p>
@@ -506,7 +524,7 @@ export default function MyLeavePage() {
           {requests.map((request) => (
             <article
               key={request.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+              className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 wrap-anywhere sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="min-w-0">
                 <p className="font-medium">
@@ -519,7 +537,7 @@ export default function MyLeavePage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
                   className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                     STATUS_TONE[request.status] ??
@@ -531,7 +549,7 @@ export default function MyLeavePage() {
                 {request.status === 'PENDING' && (
                   <button
                     onClick={() => void cancel(request.id, request.requestNumber)}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    className="min-h-11 rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                   >
                     Batalkan
                   </button>

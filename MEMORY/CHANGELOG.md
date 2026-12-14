@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-15 — Personal pages fit a phone
+
+My attendance, my leave and my payslips stack their rows on phones, and a failed load says so instead of showing an empty list. [Record](./records/2026-12-15-pocket-pages.md)
+
 ### 2026-12-15 — Uploaded files survive a container replacement
 
 Compose keeps photos, documents and leave attachments on a shared volume, and the backup profile archives them. The proxy accepts 11 MB for documents and imports and 6 MB for leave attachments. An existing deployment must copy its files first (`ops/RUNBOOK.md` §6). [Record](./records/2026-12-15-compose-storage.md)

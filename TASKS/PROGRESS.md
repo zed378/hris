@@ -3,7 +3,7 @@
 The single status board. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` §4 item 12).
 
 **Last updated**: 2026-12-15 — `P1-19`, `P1-20`, `P2-11`, `P3-20`, `P4-14`, `P5-21`, `P6-25` DONE from the security audit; `P0-15` added; `P0-09` passed its first hosted run, branch protection pending
-**Overall**: 102 / 161 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 25 since
+**Overall**: 103 / 161 tasks done — 77 of them delivered before this board existed (`DONE (retro)`), 26 since
 **Gates**: A untested · B untested · C not met · D not reached
 
 > **Read this first.** Phases 0–6 and service-split stages 1–7 were built between 2026-08-18 and 2026-09-01, before
@@ -49,7 +49,7 @@ In order. Each is unblocked today.
 | [5 — Payroll](./PHASE-5-PAYROLL.md) | 21 | 10 | Framework delivered; **statutory work blocked by Gate C** |
 | [6 — Commercialisation and Hardening](./PHASE-6-COMMERCIALISATION-HARDENING.md) | 25 | 18 | Delivered except billing and WhatsApp; security findings and language work open |
 | [S — Service Split](./PHASE-S-SERVICE-SPLIT.md) | 14 | 10 | **Stopped by decision** (ADR-032): auth stays in-process; stages 6–8 wait for SSO |
-| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 4 | **Track** — runs alongside |
+| [F — Frontend Track](./PHASE-F-FRONTEND.md) | 20 | 5 | **Track** — runs alongside |
 | 7+ — Expansion | — | — | Not scheduled; Gate D (`DF-07`) |
 
 ---
@@ -256,6 +256,6 @@ In order. Each is unblocked today.
 | PF-15 | One error colour | S | P3 | TODO | PF-01 |
 | PF-16 | Confirm discard and close | S | P2 | TODO | — |
 | PF-17 | Attendance policy page | S | P3 | TODO | — |
-| PF-18 | Mobile-friendly pocket pages | M | P1 | TODO | PF-01, PF-02 |
+| PF-18 | Mobile-friendly pocket pages | M | P1 | DONE | PF-01, PF-02 |
 | PF-19 | `ANNIVERSARY` warning | S | P3 | TODO | — |
 | PF-20 | Indonesian message catalogue | M | P1 | WIP | PF-01, P6-24 |

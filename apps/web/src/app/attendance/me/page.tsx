@@ -61,18 +61,17 @@ export default function MyAttendancePage() {
   const { api, refusal } = usePageSession('attendance');
   const [punches, setPunches] = useState<Punch[]>([]);
   const [days, setDays] = useState<Day[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     void (async () => {
       const response = await api('/api/attendance/me?days=30');
-      if (response.ok) {
-        const json = (await response.json()) as { punches: Punch[]; days: Day[] };
-        setPunches(json.punches);
-        setDays(json.days);
-      }
-      setLoading(false);
-    })();
+      if (!response.ok) return setState('error');
+      const json = (await response.json()) as { punches: Punch[]; days: Day[] };
+      setPunches(json.punches);
+      setDays(json.days);
+      setState('ready');
+    })().catch(() => setState('error'));
   }, [api]);
 
   return (
@@ -80,13 +79,14 @@ export default function MyAttendancePage() {
       <h1 className="text-xl font-semibold">Presensi Saya</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">30 hari terakhir</p>
 
-      {loading && <p className="mt-6 text-sm text-slate-400">Memuat…</p>}
+      {state === 'loading' && <p role="status" className="mt-6 text-sm">Memuat…</p>}
+      {state === 'error' && <p role="alert">Presensi gagal dimuat. Muat ulang halaman.</p>}
 
       <section className="mt-6">
         <h2 className="text-sm font-medium text-slate-600 dark:text-slate-300">Rekap harian</h2>
         <div className="mt-2 rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <DataTable className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
+          <DataTable className="w-full text-left text-sm max-sm:block">
+            <thead className="border-b border-slate-200 text-xs uppercase text-slate-500 max-sm:sr-only dark:border-slate-800">
               <tr>
                 <th scope="col" className="px-4 py-2">Tanggal</th>
                 <th scope="col" className="px-4 py-2">Status</th>
@@ -96,8 +96,8 @@ export default function MyAttendancePage() {
                 <th scope="col" className="px-4 py-2">Lembur</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {days.length === 0 && !loading && (
+            <tbody className="divide-y divide-slate-100 max-sm:block max-sm:[&>tr]:grid max-sm:[&>tr]:py-2 max-sm:[&_td]:flex max-sm:[&_td]:justify-between max-sm:[&_td]:py-1 dark:divide-slate-800">
+              {days.length === 0 && state === 'ready' && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
                     Belum ada rekap.
@@ -106,14 +106,12 @@ export default function MyAttendancePage() {
               )}
               {days.map((day) => (
                 <tr key={day.workDate}>
-                  <td className="px-4 py-2 font-mono text-xs">{day.workDate}</td>
-                  <td className="px-4 py-2">{STATUS_LABEL[day.status] ?? day.status}</td>
-                  <td className="px-4 py-2">{formatTime(day.checkIn)}</td>
-                  <td className="px-4 py-2">{formatTime(day.checkOut)}</td>
-                  <td className="px-4 py-2">{day.lateMinutes > 0 ? `${day.lateMinutes} m` : '—'}</td>
-                  <td className="px-4 py-2">
-                    {day.overtimeMinutes > 0 ? `${day.overtimeMinutes} m` : '—'}
-                  </td>
+                  <td className="px-4 py-2 font-mono text-xs"><span aria-hidden="true" className="font-sans sm:hidden">Tanggal</span>{day.workDate}</td>
+                  <td className="px-4 py-2"><span aria-hidden="true" className="sm:hidden">Status</span>{STATUS_LABEL[day.status] ?? day.status}</td>
+                  <td className="px-4 py-2"><span aria-hidden="true" className="sm:hidden">Masuk</span>{formatTime(day.checkIn)}</td>
+                  <td className="px-4 py-2"><span aria-hidden="true" className="sm:hidden">Pulang</span>{formatTime(day.checkOut)}</td>
+                  <td className="px-4 py-2"><span aria-hidden="true" className="sm:hidden">Terlambat</span>{day.lateMinutes > 0 ? `${day.lateMinutes} m` : '—'}</td>
+                  <td className="px-4 py-2"><span aria-hidden="true" className="sm:hidden">Lembur</span>{day.overtimeMinutes > 0 ? `${day.overtimeMinutes} m` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -134,7 +132,7 @@ export default function MyAttendancePage() {
               key={punch.id}
               className="rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <span>
                   <span className="font-medium">{PUNCH_LABEL[punch.type] ?? punch.type}</span>{' '}
                   <span className="text-slate-500 dark:text-slate-400">

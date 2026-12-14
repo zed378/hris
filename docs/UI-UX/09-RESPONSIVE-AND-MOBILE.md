@@ -19,7 +19,7 @@ Tailwind defaults.
 
 ## 2. The Current State at Phone Width
 
-As of 2026-10-22 (`PF-02`). The table before that change is in git history; the gap it described was risk `F6`.
+Navigation as of 2026-10-22 (`PF-02`), pocket pages as of 2026-12-15 (`PF-18`). The navigation gap was risk `F6`.
 
 | Element | Below 768 px |
 |---|---|
@@ -28,7 +28,8 @@ As of 2026-10-22 (`PF-02`). The table before that change is in git history; the 
 | Header | Tenant name (links home), "Keluar", and "Menu" when the user has destinations beyond the bar; trial badge and user name from `sm` up |
 | Link back to home | The tenant name in the header, and "Beranda" in the bar |
 | Home dashboard | Cards stack; cards link onward to punch, my leave, my payslip, approvals, and more depending on role and data |
-| Tables | `DataTable` wraps all 17 tables across 15 pages in `overflow-x-auto` (PF-03) |
+| Tables | `DataTable` provides `overflow-x-auto` (PF-03). Below `sm`, daily attendance and payslip details stack the same rows vertically. From `sm` up they use table layout. |
+| Pocket actions | Leave requests and payslip summaries stack below `sm`. Primary buttons fill the available width and form controls are at least 44 px tall. The leave form uses native dates. None of the three pages has numeric inputs. |
 | Main padding | `p-4` with `pb-24` so the fixed bar never covers the last row; `p-6` from `md` |
 | Punch page | Usable; the most mobile-considered page |
 
