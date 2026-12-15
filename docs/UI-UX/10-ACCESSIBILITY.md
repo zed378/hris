@@ -17,7 +17,7 @@ The accessibility target, what the frontend does today, and the gaps in priority
 | Form labels associated | 43 `<label>` elements wrap their inputs (implicit association) |
 | Native controls | `<button>`, `<a>`, `<select>` (21), `<input type="date">` (12) — keyboard and screen-reader support for free; no clickable `div`s found |
 | Chart has a text alternative | `TrendChart`: `role="img"`, `aria-label` summary, `<title>` per point, missing months named |
-| Some errors announced | `role="alert"` on login, import, and token password forms (3) |
+| Async feedback | `Live` mounts an empty status or alert before inserting the text. `Field` links validation errors to controls. |
 | Colour is not the only signal | Flags, statuses, and trial state carry words |
 | Dark mode | Follows the system preference |
 | Destructive confirmations | Native `window.confirm` — accessible by default |
@@ -30,8 +30,8 @@ The accessibility target, what the frontend does today, and the gaps in priority
 | A-2 | **Resolved:** global `:focus-visible` styling now gives links, controls, and programmatically focusable elements a 3 px brand outline with offset | `globals.css` `:focus-visible` rule | 2.4.7, 2.4.11 | Keep the shared focus rule in place as new interactive elements are added |
 | A-3 | **Resolved:** the route accessibility helper uses `data-page-title` on the `<h1>` when present, otherwise its text | The login heading reads `HRMS` and the document title is `Masuk · HRMS` | 2.4.2 Page Titled | Keep one descriptive `<h1>` on every page |
 | A-4 | **Resolved:** after navigation, focus moves once to the page heading unless the user is already editing a field. Late metadata updates restore the title without moving focus. | `RouteAccessibility` observes the pathname, page content and document head | 2.4.3, 4.1.3 | Keep route changes covered by the shared helper |
-| A-5 | **Async results are not announced.** Punch outcome, "saved", "approved", queue count changes — none is in a live region | 0 `aria-live`, 0 `role="status"` | 4.1.3 Status Messages | `role="status"` on success and progress; `role="alert"` on errors |
-| A-6 | **Field errors are not tied to fields.** Field-level errors render on 2 pages (register, sites); nowhere with `aria-describedby` / `aria-invalid` | 0 `htmlFor`, 1 `aria-` attribute in the codebase | 3.3.1, 3.3.3, 1.3.1 | `Field` component (`12-FORM-UX.md`) |
+| A-5 | `Live` uses `role="status"` for progress and success, including punch outcomes and queue changes, and `role="alert"` for errors. | `apps/web/test/form-feedback.test.ts` checks source patterns outside the three `/me` pages. | 4.1.3 Status Messages | Verify with TalkBack or VoiceOver, including an emptying queue. |
+| A-6 | `Field` links a label and inline issue to each invalid control. `useFields` focuses the first match in document order. | The same source check covers native controls. Mapping tests cover unknown keys and local text. | 3.3.1, 3.3.3, 1.3.1 | Check the three `/me` pages separately. See `12-FORM-UX.md`. |
 | A-7 | **Resolved:** the shell starts with a skip link past the sidebar and mobile navigation | `Lewati ke konten` is the first focusable shell element and targets `#main-content` | 2.4.1 Bypass Blocks | Keep the skip target on the application main landmark |
 | A-8 | **Partially resolved:** the desktop and mobile primary navigation landmarks are labelled; sidebar group headings remain `<p>` | `<nav aria-label="Navigasi utama">` in the shell and mobile nav | 1.3.1 | Convert group headings to headings or `aria-labelledby` groups in a separate change |
 | A-9 | Resolved in PF-03 | All 17 tables | 1.3.1 | `DataTable` callers supply `<th scope="col">` for every column header |

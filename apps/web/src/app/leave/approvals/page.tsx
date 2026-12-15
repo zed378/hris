@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, readError } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -42,6 +43,7 @@ interface Balance {
 export default function ApprovalsPage() {
   const { api, refusal, rawApi } = usePageSession('leave');
 
+  const { fields, report, clearFields } = useFields();
   const [unduhan, setUnduhan] = useState<DownloadOutcome | null>(null);
   const [unduhBusy, setUnduhBusy] = useState(false);
 
@@ -109,6 +111,8 @@ export default function ApprovalsPage() {
       if (text.length < 4) return;
 
       setBusy(request.id);
+      clearFields();
+      setMessage(null);
       const response = await api(`/api/leave/requests/${request.id}/decision`, {
         method: 'POST',
         body: JSON.stringify({ approve, comment: text }),
@@ -121,14 +125,14 @@ export default function ApprovalsPage() {
         });
         setRequests((rows) => rows.filter((row) => row.id !== request.id));
       } else {
-        setMessage({ tone: 'error', text: messageFor(await readError(response)) });
+        setMessage({ tone: 'error', text: report(await readError(response), request.id) });
         // Muat ulang: kegagalan hampir selalu berarti orang lain sudah
         // memutuskannya, dan barisnya tidak lagi milik kotak masuk ini.
         void load();
       }
       setBusy(null);
     },
-    [api, comment, load],
+    [api, comment, load, clearFields, report],
   );
 
   return (
@@ -153,7 +157,7 @@ export default function ApprovalsPage() {
           disabled={unduhBusy}
           className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
-          {unduhBusy ? 'Menyiapkan…' : 'Ekspor .xlsx'}
+          {unduhBusy ? <Live>Menyiapkan…</Live> : 'Ekspor .xlsx'}
         </button>
       </header>
 
@@ -169,28 +173,28 @@ export default function ApprovalsPage() {
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
           }`}
-        >
+        ><Live error={!unduhan.ok}>
           {unduhan.ok
             ? unduhan.truncated
               ? `${unduhan.fileName} terunduh, tetapi TERPOTONG pada ${unduhan.rows} baris. Persempit penyaringnya.`
               : `${unduhan.fileName} terunduh${unduhan.rows ? ` — ${unduhan.rows} baris` : ''}.`
             : unduhan.error}
-        </p>
+        </Live></p>
       )}
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {!loading && requests.length === 0 && (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -239,14 +243,16 @@ export default function ApprovalsPage() {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <input
-                  value={comment[request.id] ?? ''}
-                  onChange={(e) =>
-                    setComment((c) => ({ ...c, [request.id]: e.target.value }))
-                  }
-                  placeholder="Komentar keputusan (wajib)"
-                  className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
-                />
+                <Field name="comment" fields={fields} scope={request.id} label="Komentar keputusan">
+                  <input
+                    value={comment[request.id] ?? ''}
+                    onChange={(e) =>
+                      setComment((c) => ({ ...c, [request.id]: e.target.value }))
+                    }
+                    placeholder="Komentar keputusan (wajib)"
+                    className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </Field>
                 <button
                   onClick={() => void decide(request, true)}
                   disabled={busy === request.id || (comment[request.id] ?? '').trim().length < 4}

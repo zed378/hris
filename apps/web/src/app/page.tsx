@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -173,7 +174,7 @@ export default function HomePage() {
         </p>
       </header>
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {own && (own.todayPunches !== null || own.leaveBalances !== null) && (
         <section className="mb-6">

@@ -138,7 +138,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | WIP — implemented on every page 2026-12-15 ([record](../MEMORY/records/2026-12-15-announcements-and-field-errors.md)); TalkBack or VoiceOver check open |
 | **Priority** | P1 |
 | **Plan refs** | `docs/UI-UX/10` A-5, `docs/UI-UX/11` §2 |
 | **Spec required** | No |
@@ -151,7 +151,7 @@ The pages and components are listed in `docs/UI-UX/07-PAGE-INVENTORY.md` and `06
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | REVIEW — implemented 2026-12-15 ([record](../MEMORY/records/2026-12-15-announcements-and-field-errors.md)); focus and field errors not yet seen in a browser |
 | **Priority** | P1 |
 | **Depends on** | PF-01 |
 | **Plan refs** | `docs/UI-UX/12` §2–3, `docs/UI-UX/10` A-6 |

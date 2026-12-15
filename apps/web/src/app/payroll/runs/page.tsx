@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, apiError, readError, statusLabel } from '@/lib/messages.ts';
+import { apiError, readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -67,6 +68,7 @@ const rupiah = (value: number): string =>
 
 export default function PayrollRunsPage() {
   const { api, can, refusal } = usePageSession('payroll');
+  const { fields, report, clearFields } = useFields();
   const [unduhan, setUnduhan] = useState<DownloadOutcome | null>(null);
   const [unduhBusy, setUnduhBusy] = useState(false);
 
@@ -135,6 +137,7 @@ export default function PayrollRunsPage() {
   const act = useCallback(
     async (runId: string, body: unknown, sukses: string) => {
       setBusy(true);
+      clearFields();
       setMessage(null);
 
       const response = await api(`/api/payroll/runs/${runId}`, {
@@ -155,7 +158,7 @@ export default function PayrollRunsPage() {
               : sukses,
         });
       } else {
-        setMessage({ tone: 'error', text: messageFor(apiError(response, json)) });
+        setMessage({ tone: 'error', text: report(apiError(response, json), 'action') });
       }
 
       setBusy(false);
@@ -167,11 +170,12 @@ export default function PayrollRunsPage() {
         return current;
       });
     },
-    [api, load, openRun],
+    [api, load, openRun, clearFields, report],
   );
 
   const createRun = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
     const response = await api('/api/payroll/runs', {
       method: 'POST',
@@ -180,11 +184,11 @@ export default function PayrollRunsPage() {
     setMessage(
       response.ok
         ? { tone: 'ok', text: 'Proses gaji dibuat. Tekan Hitung untuk melanjutkan.' }
-        : { tone: 'error', text: messageFor(await readError(response)) },
+        : { tone: 'error', text: report(await readError(response)) },
     );
     setBusy(false);
     void load();
-  }, [api, form, load]);
+  }, [api, form, load, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -216,40 +220,44 @@ export default function PayrollRunsPage() {
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
           }`}
-        >
+        ><Live error={!unduhan.ok}>
           {unduhan.ok
             ? unduhan.truncated
               ? `${unduhan.fileName} terunduh, tetapi TERPOTONG pada ${unduhan.rows} baris.`
               : `${unduhan.fileName} terunduh${unduhan.rows ? ` — ${unduhan.rows} baris` : ''}.`
             : unduhan.error}
-        </p>
+        </Live></p>
       )}
 
       <section className="mb-5 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <label className="text-sm">
           <span className="mb-1 block text-slate-500 dark:text-slate-400">Bulan</span>
-          <select
-            value={form.month}
-            onChange={(e) => setForm((f) => ({ ...f, month: Number(e.target.value) }))}
-            className={FIELD}
-          >
-            {BULAN.map((label, index) => (
-              <option key={label} value={index + 1}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Field name="periodMonth" fields={fields}>
+            <select
+              value={form.month}
+              onChange={(e) => setForm((f) => ({ ...f, month: Number(e.target.value) }))}
+              className={FIELD}
+            >
+              {BULAN.map((label, index) => (
+                <option key={label} value={index + 1}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-slate-500 dark:text-slate-400">Tahun</span>
-          <input
-            type="number"
-            value={form.year}
-            min={2000}
-            max={2100}
-            onChange={(e) => setForm((f) => ({ ...f, year: Number(e.target.value) }))}
-            className={`${FIELD} w-24`}
-          />
+          <Field name="periodYear" fields={fields}>
+            <input
+              type="number"
+              value={form.year}
+              min={2000}
+              max={2100}
+              onChange={(e) => setForm((f) => ({ ...f, year: Number(e.target.value) }))}
+              className={`${FIELD} w-24`}
+            />
+          </Field>
         </label>
         <button
           onClick={() => void createRun()}
@@ -261,15 +269,15 @@ export default function PayrollRunsPage() {
       </section>
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
       <div className="space-y-2">
@@ -289,7 +297,7 @@ export default function PayrollRunsPage() {
                   {rupiah(run.totalNet)}
                 </p>
                 {run.lastError && (
-                      <p role="alert" className="mt-1 text-sm text-amber-700 dark:text-amber-300">Proses gaji terhenti. Periksa data gaji, lalu hitung ulang.</p>
+                      <p className="mt-1 text-sm text-amber-700 dark:text-amber-300"><Live error>Proses gaji terhenti. Periksa data gaji, lalu hitung ulang.</Live></p>
                 )}
               </div>
 
@@ -332,7 +340,7 @@ export default function PayrollRunsPage() {
 
                 {run.status === 'CALCULATING' && (
                   <span className="text-sm text-slate-500">
-                    Menghitung… {run.employeeCount > 0 && `${run.employeeCount} slip selesai`}
+                        <Live>Menghitung… {run.employeeCount > 0 && `${run.employeeCount} slip selesai`}</Live>
                   </span>
                 )}
 
@@ -369,7 +377,7 @@ export default function PayrollRunsPage() {
                     disabled={unduhBusy}
                     className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
                   >
-                    {unduhBusy ? 'Menyiapkan…' : 'Ekspor .xlsx'}
+                    {unduhBusy ? <Live>Menyiapkan…</Live> : 'Ekspor .xlsx'}
                   </button>
                 )}
 

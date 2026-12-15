@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -80,6 +81,7 @@ export default function ConsentPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<ConsentType | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +102,7 @@ export default function ConsentPage() {
   const decide = useCallback(
     async (type: ConsentType, grant: boolean) => {
       setBusy(type);
+      setSaved(false);
       setError(null);
       const response = await api('/api/attendance/consent', {
         method: 'POST',
@@ -108,6 +111,7 @@ export default function ConsentPage() {
       if (response.ok) {
         const json = (await response.json()) as { consents: ConsentState[] };
         setConsents(json.consents);
+        setSaved(true);
       } else {
         setError(messageFor(await readError(response)));
       }
@@ -136,10 +140,11 @@ export default function ConsentPage() {
         presensi tanpa lokasi atau foto dapat ditinjau HR atau ditolak.
       </p>
 
+      <Live className="sr-only">{busy ? 'Menyimpan…' : saved && 'Pilihan Anda tersimpan.'}</Live>
       {error && (
-        <p role="alert" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+        <p className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300"><Live error>
           {error}
-        </p>
+        </Live></p>
       )}
 
       {pending.length > 0 && (
@@ -150,7 +155,7 @@ export default function ConsentPage() {
         </p>
       )}
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       <div className="space-y-4">
         {consents.map((consent) => {

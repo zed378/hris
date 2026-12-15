@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Live } from './feedback.tsx';
 import { menuLeaves } from '@/lib/mobile-menu.ts';
 import type { Refusal } from '@/lib/use-page-session.ts';
 
@@ -26,11 +27,11 @@ export function RefusedState({
   const label = info?.[0] ?? 'Modul';
   const link = 'inline-flex min-h-11 items-center px-3 underline underline-offset-4';
   return (
-    <section className="mx-auto max-w-lg py-10 text-center" aria-live="polite">
+    <section className="mx-auto max-w-lg py-10 text-center">
       <h1 className="text-xl font-semibold">
-        {denied
+        <Live error={!active}>{denied
           ? 'Anda tidak memiliki akses ke halaman ini'
-          : `${label} ${active ? 'sudah' : 'belum'} aktif`}
+          : `${label} ${active ? 'sudah' : 'belum'} aktif`}</Live>
       </h1>
       {!denied && (
         <div className="mt-3 space-y-3 text-sm text-slate-700 dark:text-slate-300">

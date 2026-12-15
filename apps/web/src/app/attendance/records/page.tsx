@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, readError } from '@/lib/messages.ts';
+import { readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -113,12 +114,15 @@ interface MonthlyReport {
 export default function RecordsPage() {
   const { api, refusal, rawApi } = usePageSession('attendance');
 
+  const { fields, report, clearFields } = useFields();
   const [rekap, setRekap] = useState<MonthlyReport | null>(null);
   const [rekapPeriode, setRekapPeriode] = useState(() => {
     const now = new Date();
     return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
   });
   const [rekapBusy, setRekapBusy] = useState(false);
+  const [rekapError, setRekapError] = useState('');
+  const { fields: periodFields, report: reportPeriod, clearFields: clearPeriod } = useFields();
 
   const [unduhan, setUnduhan] = useState<DownloadOutcome | null>(null);
   const [unduhBusy, setUnduhBusy] = useState(false);
@@ -132,12 +136,15 @@ export default function RecordsPage() {
    */
   const muatRekap = useCallback(async () => {
     setRekapBusy(true);
+    clearPeriod();
+    setRekapError('');
     const response = await api(
       `/api/reports/attendance-monthly?year=${rekapPeriode.year}&month=${rekapPeriode.month}`,
     );
     if (response.ok) setRekap((await response.json()) as MonthlyReport);
+    else setRekapError(reportPeriod(await readError(response)));
     setRekapBusy(false);
-  }, [api, rekapPeriode]);
+  }, [api, rekapPeriode, clearPeriod, reportPeriod]);
 
   const unduh = useCallback(
     async (path: string, nama: string) => {
@@ -193,6 +200,7 @@ export default function RecordsPage() {
 
   const submitManual = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     // Waktu dari formulir dibaca sebagai waktu LOKAL pengguna, lalu dikirim
@@ -225,12 +233,12 @@ export default function RecordsPage() {
     } else {
       setMessage({
         tone: 'error',
-        text: messageFor(await readError(response)),
+        text: report(await readError(response)),
       });
     }
 
     setBusy(false);
-  }, [api, form, load]);
+  }, [api, form, load, clearFields, report]);
 
   const canSubmit = useMemo(
     () => form.employeeId !== '' && form.reason.trim().length >= 4 && !busy,
@@ -262,7 +270,7 @@ export default function RecordsPage() {
           disabled={unduhBusy}
           className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
-          {unduhBusy ? 'Menyiapkan…' : 'Ekspor .xlsx'}
+          {unduhBusy ? <Live>Menyiapkan…</Live> : 'Ekspor .xlsx'}
         </button>
       </header>
 
@@ -278,46 +286,50 @@ export default function RecordsPage() {
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
           }`}
-        >
+        ><Live error={!unduhan.ok}>
           {unduhan.ok
             ? unduhan.truncated
               ? `${unduhan.fileName} terunduh, tetapi TERPOTONG pada ${unduhan.rows} baris. Persempit penyaringnya.`
               : `${unduhan.fileName} terunduh${unduhan.rows ? ` — ${unduhan.rows} baris` : ''}.`
             : unduhan.error}
-        </p>
+        </Live></p>
       )}
 
       <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-medium">Rekap bulanan</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="number"
-              value={rekapPeriode.year}
-              onChange={(e) =>
-                setRekapPeriode((p) => ({ ...p, year: Number(e.target.value) }))
-              }
-              className="w-24 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
-            />
-            <select
-              value={rekapPeriode.month}
-              onChange={(e) =>
-                setRekapPeriode((p) => ({ ...p, month: Number(e.target.value) }))
-              }
-              className="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
-            >
-              {BULAN.map((nama, i) => (
-                <option key={nama} value={i + 1}>
-                  {nama}
-                </option>
-              ))}
-            </select>
+            <Field name="year" fields={periodFields} label="Tahun">
+              <input
+                type="number"
+                value={rekapPeriode.year}
+                onChange={(e) =>
+                  setRekapPeriode((p) => ({ ...p, year: Number(e.target.value) }))
+                }
+                className="w-24 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              />
+            </Field>
+            <Field name="month" fields={periodFields} label="Bulan">
+              <select
+                value={rekapPeriode.month}
+                onChange={(e) =>
+                  setRekapPeriode((p) => ({ ...p, month: Number(e.target.value) }))
+                }
+                className="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                {BULAN.map((nama, i) => (
+                  <option key={nama} value={i + 1}>
+                    {nama}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <button
               onClick={() => void muatRekap()}
               disabled={rekapBusy}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
             >
-              {rekapBusy ? 'Menghitung…' : 'Tampilkan'}
+              {rekapBusy ? <Live>Menghitung…</Live> : 'Tampilkan'}
             </button>
             {rekap && (
               <button
@@ -336,6 +348,10 @@ export default function RecordsPage() {
           </div>
         </div>
 
+        {rekapError && <Live error>{rekapError}</Live>}
+        {rekap && !rekapBusy && !rekapError && (
+          <Live className="sr-only">Rekap bulanan tersedia untuk {rekap.totals.karyawan} karyawan.</Live>
+        )}
         {rekap && (
           <>
             {/*
@@ -427,86 +443,100 @@ export default function RecordsPage() {
         </p>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <select
-            value={form.employeeId}
-            onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value }))}
-            className={FIELD}
-          >
-            <option value="">Pilih karyawan…</option>
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.employeeNumber} — {employee.fullName}
-              </option>
-            ))}
-          </select>
+          <Field name="employeeId" fields={fields} label="Karyawan">
+            <select
+              value={form.employeeId}
+              onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value }))}
+              className={FIELD}
+            >
+              <option value="">Pilih karyawan…</option>
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.employeeNumber} — {employee.fullName}
+                </option>
+              ))}
+            </select>
+          </Field>
 
-          <select
-            value={form.type}
-            onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-            className={FIELD}
-          >
-            <option value="IN">Masuk</option>
-            <option value="OUT">Pulang</option>
-            <option value="BREAK_START">Mulai istirahat</option>
-            <option value="BREAK_END">Selesai istirahat</option>
-          </select>
+          <Field name="type" fields={fields} label="Jenis">
+            <select
+              value={form.type}
+              onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+              className={FIELD}
+            >
+              <option value="IN">Masuk</option>
+              <option value="OUT">Pulang</option>
+              <option value="BREAK_START">Mulai istirahat</option>
+              <option value="BREAK_END">Selesai istirahat</option>
+            </select>
+          </Field>
 
-          <input
-            type="date"
-            value={form.date}
-            onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-            className={FIELD}
-          />
+          <Field name="punchedAt" fields={fields} label="Tanggal presensi">
+            <input
+              type="date"
+              value={form.date}
+              onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
+              className={FIELD}
+            />
+          </Field>
 
-          <input
-            type="time"
-            value={form.time}
-            onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
-            className={FIELD}
-          />
+          <Field name="punchedAt" fields={fields} label="Waktu presensi">
+            <input
+              type="time"
+              value={form.time}
+              onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
+              className={FIELD}
+            />
+          </Field>
 
           <button
             onClick={() => void submitManual()}
             disabled={!canSubmit}
             className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
           >
-            {busy ? 'Menyimpan…' : 'Simpan koreksi'}
+            {busy ? <Live>Menyimpan…</Live> : 'Simpan koreksi'}
           </button>
         </div>
 
-        <input
-          value={form.reason}
-          onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-          placeholder="Alasan koreksi (wajib, minimal 4 karakter)"
-          className={`mt-2 w-full ${FIELD}`}
-        />
+        <Field name="reason" fields={fields} label="Alasan">
+          <input
+            value={form.reason}
+            onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
+            placeholder="Alasan koreksi (wajib, minimal 4 karakter)"
+            className={`mt-2 w-full ${FIELD}`}
+          />
+        </Field>
 
         {message && (
-          <p role={message.tone === 'error' ? 'alert' : 'status'}
+          <p
             className={`mt-2 rounded-md px-3 py-2 text-sm ${
               message.tone === 'ok'
                 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                 : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
             }`}
-          >
+          ><Live error={message.tone === 'error'}>
             {message.text}
-          </p>
+          </Live></p>
         )}
       </section>
 
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <label className="text-sm">
           <span className="mb-1 block text-slate-500 dark:text-slate-400">Dari</span>
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className={FIELD}
-          />
+          <Field name="from">
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className={FIELD}
+            />
+          </Field>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-slate-500 dark:text-slate-400">Sampai</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={FIELD} />
+          <Field name="to">
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={FIELD} />
+          </Field>
         </label>
 
         <div className="ml-auto flex gap-3 text-sm text-slate-500 dark:text-slate-400">
@@ -516,7 +546,7 @@ export default function RecordsPage() {
         </div>
       </div>
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {!loading && days.length === 0 && (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">

@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, readError } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -73,10 +74,11 @@ export default function WorkSitesPage(): React.ReactElement {
   const { api, refusal, can } = usePageSession('attendance');
   const manage = can('attendance.shift.manage');
 
+  const { fields, report, clearFields } = useFields();
   const [sites, setSites] = useState<Site[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [ranges, setRanges] = useState<Record<string, string>>({});
 
@@ -100,6 +102,7 @@ export default function WorkSitesPage(): React.ReactElement {
 
   const create = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/attendance/work-sites', {
@@ -116,17 +119,18 @@ export default function WorkSitesPage(): React.ReactElement {
 
     if (response.ok) {
       setDraft(EMPTY);
-      setMessage('Lokasi kerja ditambahkan.');
+      setMessage({ text: 'Lokasi kerja ditambahkan.' });
       await load();
     } else {
-      setMessage(messageFor(await readError(response)));
+      setMessage({ text: report(await readError(response)), error: true });
     }
     setBusy(false);
-  }, [api, draft, load]);
+  }, [api, draft, load, clearFields, report]);
 
   const save = useCallback(
     async (id: string, patch: Record<string, unknown>, note: string) => {
       setBusy(true);
+      clearFields();
       setMessage(null);
 
       const response = await api(`/api/attendance/work-sites/${id}`, {
@@ -135,14 +139,14 @@ export default function WorkSitesPage(): React.ReactElement {
       });
 
       if (response.ok) {
-        setMessage(note);
+        setMessage({ text: note });
         await load();
       } else {
-        setMessage(messageFor(await readError(response)));
+        setMessage({ text: report(await readError(response), id), error: true });
       }
       setBusy(false);
     },
-    [api, load],
+    [api, load, clearFields, report],
   );
 
   return (
@@ -158,11 +162,11 @@ export default function WorkSitesPage(): React.ReactElement {
         </p>
 
         {message && (
-          <p role="alert" className="rounded-md bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800">{message}</p>
+          <p className="rounded-md bg-slate-100 px-3 py-2 text-sm dark:bg-slate-800"><Live error={message.error}>{message.text}</Live></p>
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-500">Memuat…</p>
+          <p className="text-sm text-slate-500"><Live>Memuat…</Live></p>
         ) : sites.length === 0 ? (
           <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             Belum ada lokasi kerja. Presensi tetap tercatat tanpa pemeriksaan jarak.
@@ -189,20 +193,22 @@ export default function WorkSitesPage(): React.ReactElement {
                     <span className="block text-slate-600 dark:text-slate-400">
                       Radius area kerja (meter)
                     </span>
-                    <input
-                      type="number"
-                      min={20}
-                      max={5000}
-                      defaultValue={site.radiusM}
-                      disabled={!manage || busy}
-                      onBlur={(e) => {
-                        const value = Number(e.target.value);
-                        if (value !== site.radiusM) {
-                          void save(site.id, { radiusM: value }, 'Radius diperbarui.');
-                        }
-                      }}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                    />
+                    <Field name="radiusM" fields={fields} scope={site.id}>
+                      <input
+                        type="number"
+                        min={20}
+                        max={5000}
+                        defaultValue={site.radiusM}
+                        disabled={!manage || busy}
+                        onBlur={(e) => {
+                          const value = Number(e.target.value);
+                          if (value !== site.radiusM) {
+                            void save(site.id, { radiusM: value }, 'Radius diperbarui.');
+                          }
+                        }}
+                        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                      />
+                    </Field>
                     <span className="mt-1 block text-xs text-slate-500">
                       Satu gedung perkantoran biasanya 100–200 m; area pabrik jauh
                       lebih besar.
@@ -213,20 +219,22 @@ export default function WorkSitesPage(): React.ReactElement {
                     <span className="block text-slate-600 dark:text-slate-400">
                       Akurasi GPS maksimum yang diterima (meter)
                     </span>
-                    <input
-                      type="number"
-                      min={10}
-                      max={1000}
-                      defaultValue={site.maxAccuracyM}
-                      disabled={!manage || busy}
-                      onBlur={(e) => {
-                        const value = Number(e.target.value);
-                        if (value !== site.maxAccuracyM) {
-                          void save(site.id, { maxAccuracyM: value }, 'Ambang akurasi diperbarui.');
-                        }
-                      }}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                    />
+                    <Field name="maxAccuracyM" fields={fields} scope={site.id}>
+                      <input
+                        type="number"
+                        min={10}
+                        max={1000}
+                        defaultValue={site.maxAccuracyM}
+                        disabled={!manage || busy}
+                        onBlur={(e) => {
+                          const value = Number(e.target.value);
+                          if (value !== site.maxAccuracyM) {
+                            void save(site.id, { maxAccuracyM: value }, 'Ambang akurasi diperbarui.');
+                          }
+                        }}
+                        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                      />
+                    </Field>
                     <span className="mt-1 block text-xs text-slate-500">
                       GPS di dalam gedung kerap melaporkan 100 m atau lebih.
                       Terlalu ketat berarti seluruh kantor masuk antrean tinjauan
@@ -239,14 +247,16 @@ export default function WorkSitesPage(): React.ReactElement {
                   <span className="block text-slate-600 dark:text-slate-400">
                     Jaringan kantor — satu per baris
                   </span>
-                  <textarea
-                    rows={3}
-                    value={ranges[site.id] ?? ''}
-                    disabled={!manage || busy}
-                    onChange={(e) => setRanges({ ...ranges, [site.id]: e.target.value })}
-                    placeholder={'203.0.113.0/24\n2001:db8::/32'}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
-                  />
+                  <Field name="ipRanges" fields={fields} scope={site.id}>
+                    <textarea
+                      rows={3}
+                      value={ranges[site.id] ?? ''}
+                      disabled={!manage || busy}
+                      onChange={(e) => setRanges({ ...ranges, [site.id]: e.target.value })}
+                      placeholder={'203.0.113.0/24\n2001:db8::/32'}
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
+                    />
+                  </Field>
                   <span className="mt-1 block text-xs text-slate-500">
                     Presensi dari jaringan ini tidak lagi dikenai penalti
                     &ldquo;dari peramban&rdquo;: alamat asal permintaan adalah
@@ -287,59 +297,71 @@ export default function WorkSitesPage(): React.ReactElement {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">Kode</span>
-                <input
-                  value={draft.code}
-                  onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                  placeholder="pusat"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="code" fields={fields}>
+                  <input
+                    value={draft.code}
+                    onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+                    placeholder="pusat"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">Nama</span>
-                <input
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  placeholder="Kantor Pusat"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="name" fields={fields}>
+                  <input
+                    value={draft.name}
+                    onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                    placeholder="Kantor Pusat"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">Lintang</span>
-                <input
-                  value={draft.latitude}
-                  onChange={(e) => setDraft({ ...draft, latitude: e.target.value })}
-                  placeholder="-6.175392"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="latitude" fields={fields}>
+                  <input
+                    value={draft.latitude}
+                    onChange={(e) => setDraft({ ...draft, latitude: e.target.value })}
+                    placeholder="-6.175392"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">Bujur</span>
-                <input
-                  value={draft.longitude}
-                  onChange={(e) => setDraft({ ...draft, longitude: e.target.value })}
-                  placeholder="106.827153"
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="longitude" fields={fields}>
+                  <input
+                    value={draft.longitude}
+                    onChange={(e) => setDraft({ ...draft, longitude: e.target.value })}
+                    placeholder="106.827153"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">Radius (meter)</span>
-                <input
-                  type="number"
-                  value={draft.radiusM}
-                  onChange={(e) => setDraft({ ...draft, radiusM: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="radiusM" fields={fields}>
+                  <input
+                    type="number"
+                    value={draft.radiusM}
+                    onChange={(e) => setDraft({ ...draft, radiusM: e.target.value })}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
               <label className="block text-sm">
                 <span className="block text-slate-600 dark:text-slate-400">
                   Akurasi maksimum (meter)
                 </span>
-                <input
-                  type="number"
-                  value={draft.maxAccuracyM}
-                  onChange={(e) => setDraft({ ...draft, maxAccuracyM: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-                />
+                <Field name="maxAccuracyM" fields={fields}>
+                  <input
+                    type="number"
+                    value={draft.maxAccuracyM}
+                    onChange={(e) => setDraft({ ...draft, maxAccuracyM: e.target.value })}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </Field>
               </label>
             </div>
 

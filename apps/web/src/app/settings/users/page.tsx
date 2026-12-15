@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, readError, permissionLabel, statusLabel } from '@/lib/messages.ts';
+import { readError, permissionLabel, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -63,6 +64,7 @@ export default function UsersPage() {
   const canInvite = can('iam.user.create');
   const canGrant = can('iam.grant.manage');
 
+  const { fields, report, clearFields } = useFields();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [catalog, setCatalog] = useState<PermissionRow[]>([]);
@@ -99,6 +101,7 @@ export default function UsersPage() {
 
   const kirimUndangan = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/users', {
@@ -117,10 +120,10 @@ export default function UsersPage() {
       });
       void load();
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
+      setMessage({ tone: 'error', text: report(await readError(response), '', catalog) });
     }
     setBusy(false);
-  }, [api, catalog, invite, load]);
+  }, [api, catalog, invite, load, clearFields, report]);
 
   /**
    * Mengundang seluruh karyawan yang belum punya akun.
@@ -132,6 +135,7 @@ export default function UsersPage() {
    */
   const undangMassal = useCallback(async () => {
     setMassalBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/users/from-employees', {
@@ -165,14 +169,15 @@ export default function UsersPage() {
       setMessage({ tone: json.withoutEmail.length > 0 ? 'error' : 'ok', text: bagian.join(' ') });
       void load();
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
+      setMessage({ tone: 'error', text: report(await readError(response), 'bulk', catalog) });
     }
     setMassalBusy(false);
-  }, [api, catalog, load]);
+  }, [api, catalog, load, clearFields, report]);
 
   const simpanGrant = useCallback(async () => {
     if (!grantFor) return;
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api(`/api/users/${grantFor.id}/grants`, {
@@ -191,10 +196,10 @@ export default function UsersPage() {
       setGrantFor(null);
       setGrant({ permissionCode: '', effect: 'DENY', reason: '' });
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
+      setMessage({ tone: 'error', text: report(await readError(response), '', catalog) });
     }
     setBusy(false);
-  }, [api, catalog, grant, grantFor]);
+  }, [api, catalog, grant, grantFor, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -206,45 +211,51 @@ export default function UsersPage() {
       </p>
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mt-4 rounded-md px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
               : 'bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
       {canInvite && (
         <section className="mt-6 max-w-3xl rounded-lg border border-slate-200 p-4 dark:border-slate-800">
           <h2 className="text-lg font-medium">Undang pengguna</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-4">
-            <input
-              value={invite.fullName}
-              onChange={(e) => setInvite((f) => ({ ...f, fullName: e.target.value }))}
-              placeholder="Nama lengkap"
-              className={FIELD}
-            />
-            <input
-              type="email"
-              value={invite.email}
-              onChange={(e) => setInvite((f) => ({ ...f, email: e.target.value }))}
-              placeholder="email@perusahaan.co.id"
-              className={FIELD}
-            />
-            <select
-              value={invite.roleCode}
-              onChange={(e) => setInvite((f) => ({ ...f, roleCode: e.target.value }))}
-              className={FIELD}
-            >
-              {roles.map((role) => (
-                <option key={role.id} value={role.code}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
+            <Field name="fullName" fields={fields} label="Nama lengkap">
+              <input
+                value={invite.fullName}
+                onChange={(e) => setInvite((f) => ({ ...f, fullName: e.target.value }))}
+                placeholder="Nama lengkap"
+                className={FIELD}
+              />
+            </Field>
+            <Field name="email" fields={fields} label="Email">
+              <input
+                type="email"
+                value={invite.email}
+                onChange={(e) => setInvite((f) => ({ ...f, email: e.target.value }))}
+                placeholder="email@perusahaan.co.id"
+                className={FIELD}
+              />
+            </Field>
+            <Field name="roleCode" fields={fields} label="Peran">
+              <select
+                value={invite.roleCode}
+                onChange={(e) => setInvite((f) => ({ ...f, roleCode: e.target.value }))}
+                className={FIELD}
+              >
+                {roles.map((role) => (
+                  <option key={role.id} value={role.code}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <button
               onClick={() => void kirimUndangan()}
               disabled={busy || invite.fullName.trim().length < 2 || !invite.email.includes('@')}
@@ -259,7 +270,7 @@ export default function UsersPage() {
               disabled={massalBusy}
               className="rounded-md border border-brand-600 px-3 py-1.5 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-slate-800"
             >
-              {massalBusy ? 'Mengundang…' : 'Undang semua karyawan yang belum punya akun'}
+              {massalBusy ? <Live>Mengundang…</Live> : 'Undang semua karyawan yang belum punya akun'}
             </button>
             <p className="mt-1 text-xs text-slate-500">
               Memakai email dan nama dari data karyawan. Yang sudah punya akun
@@ -278,7 +289,7 @@ export default function UsersPage() {
 
       <section className="mt-8">
         {loading ? (
-          <p className="text-sm text-slate-500">Memuat…</p>
+          <p className="text-sm text-slate-500"><Live>Memuat…</Live></p>
         ) : (
           <DataTable className="min-w-full text-sm">
             <thead className="text-left text-slate-500">
@@ -354,29 +365,33 @@ export default function UsersPage() {
           </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <select
-              value={grant.permissionCode}
-              onChange={(e) => setGrant((g) => ({ ...g, permissionCode: e.target.value }))}
-              className={FIELD}
-            >
-              <option value="">Pilih izin…</option>
-              {catalog.map((permission) => (
-                <option key={permission.code} value={permission.code}>
-                  {permissionLabel(permission) ?? 'Hak akses tanpa nama'}
-                </option>
-              ))}
-            </select>
+            <Field name="permissionCode" fields={fields} label="Izin">
+              <select
+                value={grant.permissionCode}
+                onChange={(e) => setGrant((g) => ({ ...g, permissionCode: e.target.value }))}
+                className={FIELD}
+              >
+                <option value="">Pilih izin…</option>
+                {catalog.map((permission) => (
+                  <option key={permission.code} value={permission.code}>
+                    {permissionLabel(permission) ?? 'Hak akses tanpa nama'}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-            <select
-              value={grant.effect}
-              onChange={(e) =>
-                setGrant((g) => ({ ...g, effect: e.target.value as 'GRANT' | 'DENY' }))
-              }
-              className={FIELD}
-            >
-              <option value="DENY">Tolak (menang atas peran)</option>
-              <option value="GRANT">Beri (di luar peran)</option>
-            </select>
+            <Field name="effect" fields={fields} label="Efek izin">
+              <select
+                value={grant.effect}
+                onChange={(e) =>
+                  setGrant((g) => ({ ...g, effect: e.target.value as 'GRANT' | 'DENY' }))
+                }
+                className={FIELD}
+              >
+                <option value="DENY">Tolak (menang atas peran)</option>
+                <option value="GRANT">Beri (di luar peran)</option>
+              </select>
+            </Field>
           </div>
 
           {/*
@@ -385,12 +400,14 @@ export default function UsersPage() {
             tidak dapat ditinjau enam bulan kemudian — dan peninjauan itulah
             yang diminta auditor.
           */}
-          <input
-            value={grant.reason}
-            onChange={(e) => setGrant((g) => ({ ...g, reason: e.target.value }))}
-            placeholder="Alasan — wajib, minimal 8 karakter"
-            className={`${FIELD} mt-3 w-full`}
-          />
+          <Field name="reason" fields={fields} label="Alasan">
+            <input
+              value={grant.reason}
+              onChange={(e) => setGrant((g) => ({ ...g, reason: e.target.value }))}
+              placeholder="Alasan — wajib, minimal 8 karakter"
+              className={`${FIELD} mt-3 w-full`}
+            />
+          </Field>
 
           <div className="mt-3 flex gap-3">
             <button

@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
 import { punchSources } from '@/lib/messages.ts';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -205,18 +206,18 @@ export default function LivePage() {
         {/* Status koneksi ditampilkan, bukan disembunyikan. Dasbor yang membeku
             tanpa memberi tahu lebih berbahaya daripada dasbor yang mengaku
             datanya berumur semenit. */}
-        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone[connection]}`}>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone[connection]}`}><Live>
           {connection === 'langsung'
             ? 'Terhubung langsung'
             : connection === 'berkala'
               ? 'Pembaruan berkala 20 detik'
               : 'Menyambung…'}
-        </span>
+        </Live></span>
       </header>
 
       {connection === 'berkala' && (
         <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          Aliran langsung tidak tersedia — mungkin ditutup proxy jaringan Anda.
+          <Live error>Aliran langsung tidak tersedia — mungkin ditutup proxy jaringan Anda.</Live>
           Halaman tetap diperbarui setiap 20 detik.
         </p>
       )}

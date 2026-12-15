@@ -273,6 +273,20 @@ export function fieldMessages(details?: Record<string, unknown[]>) {
     .map(([field, issues]) => [field, [...new Set(issues.map(fieldMessage))]]));
 }
 
+export function mapValidation(
+  error: { status: number; code: string; details?: Record<string, unknown[]> | undefined },
+  names: string[],
+) {
+  const fields = new Map<string, string>();
+  if (error.code !== 'VALIDATION_FAILED') return { fields, summary: '' };
+  const issues = fieldMessages(error.details);
+  for (const name of names) {
+    if (Object.hasOwn(issues, name) && issues[name]?.length) fields.set(name, issues[name].join(' '));
+  }
+  const rest = Object.entries(issues).flatMap(([name, texts]) => fields.has(name) ? [] : texts);
+  return { fields, summary: [...new Set(rest)].join(' ') || codeMessages.VALIDATION_FAILED };
+}
+
 const flags = new Map(Object.entries({
   OFFICE_IP_VERIFIED: 'Presensi dari jaringan kantor', WEB_UNVERIFIED_DEVICE: 'Presensi dari peramban. Keaslian lokasi tidak dapat diverifikasi.',
   MANUAL_ENTRY: 'Presensi dicatat secara manual', DEVICE_IMPORT_UNVERIFIED: 'Data mesin presensi belum terverifikasi',

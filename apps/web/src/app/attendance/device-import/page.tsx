@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, apiError } from '@/lib/messages.ts';
+import { apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -52,16 +53,18 @@ export default function DeviceImportPage() {
   const { api, refusal, capture } = usePageSession('attendance');
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const { fields, report, clearFields } = useFields();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportResult | null>(null);
   const [done, setDone] = useState<ImportResult | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'preview' | 'commit' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const send = useCallback(
     async (commit: boolean) => {
       if (!file) return;
-      setBusy(true);
+      setBusy(commit ? 'commit' : 'preview');
+      clearFields();
       setError(null);
 
       const body = new FormData();
@@ -70,7 +73,7 @@ export default function DeviceImportPage() {
 
       const response = await api('/api/attendance/device-import', { method: 'POST', body });
       if (capture(response)) {
-        setBusy(false);
+        setBusy(null);
         return;
       }
       const json = (await response.json().catch(() => null)) as
@@ -81,20 +84,21 @@ export default function DeviceImportPage() {
         if (commit) setDone(json);
         else setPreview(json);
       } else {
-        setError(messageFor(apiError(response, json)));
+        setError(report(apiError(response, json)));
       }
-      setBusy(false);
+      setBusy(null);
     },
-    [api, capture, file],
+    [api, capture, file, clearFields, report],
   );
 
   const reset = useCallback(() => {
     setFile(null);
     setPreview(null);
     setDone(null);
+    clearFields();
     setError(null);
     if (inputRef.current) inputRef.current.value = '';
-  }, []);
+  }, [clearFields]);
 
   const shown = done ?? preview;
 
@@ -110,26 +114,29 @@ export default function DeviceImportPage() {
       </header>
 
       <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".csv,.txt,.xlsx,.xls"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            setPreview(null);
-            setDone(null);
-            setError(null);
-          }}
-          className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700"
-        />
+        <Field name="file" fields={fields} label="Berkas">
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".csv,.txt,.xlsx,.xls"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setPreview(null);
+              setDone(null);
+              clearFields();
+              setError(null);
+            }}
+            className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700"
+          />
+        </Field>
 
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={() => void send(false)}
-            disabled={!file || busy}
+            disabled={!file || busy !== null}
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            {busy && !done ? 'Memeriksa…' : 'Periksa berkas'}
+            {busy === 'preview' ? <Live>Memeriksa…</Live> : 'Periksa berkas'}
           </button>
 
           {/* Tombol impor baru muncul setelah pratinjau. Bukan sekadar urutan
@@ -138,10 +145,10 @@ export default function DeviceImportPage() {
           {preview && !done && (
             <button
               onClick={() => void send(true)}
-              disabled={busy || preview.insertedRows === 0}
+              disabled={busy !== null || preview.insertedRows === 0}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
             >
-              {busy ? 'Mengimpor…' : `Impor ${preview.insertedRows.toLocaleString('id-ID')} ketukan`}
+              {busy === 'commit' ? <Live>Mengimpor…</Live> : `Impor ${preview.insertedRows.toLocaleString('id-ID')} ketukan`}
             </button>
           )}
 
@@ -156,22 +163,23 @@ export default function DeviceImportPage() {
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+          <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300"><Live error>
             {error}
-          </p>
+          </Live></p>
         )}
       </section>
 
       {shown && (
         <>
+          {!done && <Live className="sr-only">{shown.validRows} baris terpetakan ke karyawan.</Live>}
           {done && (
-            <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"><Live>
               {done.insertedRows.toLocaleString('id-ID')} ketukan tersimpan
               {done.duplicateRows > 0 &&
                 `, ${done.duplicateRows.toLocaleString('id-ID')} sudah ada sebelumnya dan dilewati`}
               . Rekap harian belum dihitung ulang — buka Rekap Kehadiran lalu jalankan
               hitung ulang pada tanggal yang terpengaruh.
-            </p>
+            </Live></p>
           )}
 
           {/* PIN tak dikenal ditampilkan PALING ATAS, di atas angka berhasil.
@@ -180,8 +188,8 @@ export default function DeviceImportPage() {
           {shown.unknownEmployees.length > 0 && (
             <section className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/40">
               <p className="font-medium text-amber-900 dark:text-amber-200">
-                {shown.unknownEmployees.length} nomor karyawan pada berkas tidak
-                terdaftar. Ketukannya tidak akan diimpor.
+                <Live error>{shown.unknownEmployees.length} nomor karyawan pada berkas tidak
+                terdaftar. Ketukannya tidak akan diimpor.</Live>
               </p>
               <p className="mt-1 font-mono text-xs text-amber-800 dark:text-amber-300">
                 {shown.unknownEmployees.slice(0, 40).join(', ')}
@@ -228,7 +236,7 @@ export default function DeviceImportPage() {
           {shown.issues.length > 0 && (
             <section className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
               <p className="border-b border-slate-200 px-4 py-2 text-sm font-medium dark:border-slate-800">
-                Baris bermasalah
+                <Live error>Baris bermasalah<span className="sr-only">. {shown.issues.length} masalah ditemukan.</span></Live>
               </p>
               <DataTable className="w-full text-sm">
                 <thead className="sr-only">

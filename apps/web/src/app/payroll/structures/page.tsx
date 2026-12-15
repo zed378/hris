@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, apiError } from '@/lib/messages.ts';
+import { apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -54,6 +55,7 @@ export default function SalaryStructuresPage() {
   const { api, can, refusal } = usePageSession('payroll');
   const canManage = can('payroll.salary.manage');
 
+  const { fields, report, clearFields } = useFields();
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [components, setComponents] = useState<Component[]>([]);
   const [employeeId, setEmployeeId] = useState('');
@@ -106,6 +108,7 @@ export default function SalaryStructuresPage() {
 
   const save = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/payroll/salary', {
@@ -129,7 +132,7 @@ export default function SalaryStructuresPage() {
             tone: 'ok',
             text: 'Nilai baru berlaku. Nilai sebelumnya ditutup, bukan dihapus — slip lama tetap utuh.',
           }
-        : { tone: 'error', text: messageFor(apiError(response, json)) },
+        : { tone: 'error', text: report(apiError(response, json)) },
     );
 
     if (response.ok) {
@@ -137,7 +140,7 @@ export default function SalaryStructuresPage() {
       void load();
     }
     setBusy(false);
-  }, [api, employeeId, form, load]);
+  }, [api, employeeId, form, load, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -150,77 +153,87 @@ export default function SalaryStructuresPage() {
         </p>
       </header>
 
-      <select
-        value={employeeId}
-        onChange={(e) => setEmployeeId(e.target.value)}
-        className={`${FIELD} mb-4 min-w-64`}
-      >
-        <option value="">Pilih karyawan…</option>
-        {employees.map((employee) => (
-          <option key={employee.id} value={employee.id}>
-            {employee.employeeNumber} — {employee.fullName}
-          </option>
-        ))}
-      </select>
+      <Field name="employeeId" fields={fields} label="Karyawan">
+        <select
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          className={`${FIELD} mb-4 min-w-64`}
+        >
+          <option value="">Pilih karyawan…</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.employeeNumber} — {employee.fullName}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       {employeeId && canManage && (
         <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-sm font-medium">Tetapkan nilai</h2>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <select
-              value={form.componentCode}
-              onChange={(e) => setForm((f) => ({ ...f, componentCode: e.target.value }))}
-              className={FIELD}
-            >
-              {components.map((component) => (
-                <option key={component.id} value={component.code}>
-                  {component.name}
-                </option>
-              ))}
-            </select>
+            <Field name="componentCode" fields={fields} label="Komponen">
+              <select
+                value={form.componentCode}
+                onChange={(e) => setForm((f) => ({ ...f, componentCode: e.target.value }))}
+                className={FIELD}
+              >
+                {components.map((component) => (
+                  <option key={component.id} value={component.code}>
+                    {component.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-            <input
-              type="number"
-              value={form.amount}
-              onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-              placeholder="Nilai (rupiah)"
-              className={`${FIELD} w-40`}
-            />
+            <Field name="amount" fields={fields} label="Nilai">
+              <input
+                type="number"
+                value={form.amount}
+                onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+                placeholder="Nilai (rupiah)"
+                className={`${FIELD} w-40`}
+              />
+            </Field>
 
-            <input
-              type="date"
-              value={form.effectiveFrom}
-              onChange={(e) => setForm((f) => ({ ...f, effectiveFrom: e.target.value }))}
-              className={FIELD}
-            />
+            <Field name="effectiveFrom" fields={fields} label="Berlaku mulai">
+              <input
+                type="date"
+                value={form.effectiveFrom}
+                onChange={(e) => setForm((f) => ({ ...f, effectiveFrom: e.target.value }))}
+                className={FIELD}
+              />
+            </Field>
 
-            <input
-              value={form.note}
-              onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-              placeholder="Catatan, mis. penyesuaian tahunan"
-              className={`${FIELD} min-w-0 flex-1`}
-            />
+            <Field name="note" fields={fields} label="Catatan">
+              <input
+                value={form.note}
+                onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+                placeholder="Catatan, mis. penyesuaian tahunan"
+                className={`${FIELD} min-w-0 flex-1`}
+              />
+            </Field>
 
             <button
               onClick={() => void save()}
               disabled={busy || form.amount === ''}
               className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
             >
-              {busy ? 'Menyimpan…' : 'Tetapkan'}
+              {busy ? <Live>Menyimpan…</Live> : 'Tetapkan'}
             </button>
           </div>
 
           {message && (
-            <p role={message.tone === 'error' ? 'alert' : 'status'}
+            <p
               className={`mt-3 rounded-md px-3 py-2 text-sm ${
                 message.tone === 'ok'
                   ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                   : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
               }`}
-            >
+            ><Live error={message.tone === 'error'}>
               {message.text}
-            </p>
+            </Live></p>
           )}
         </section>
       )}

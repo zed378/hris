@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, readError } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DOCUMENT_KINDS } from '@hrms/contracts';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -58,6 +59,7 @@ export default function DocumentsPage() {
   const canManage = can('employee.document.manage');
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const { fields, report, clearFields } = useFields();
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [employeeId, setEmployeeId] = useState('');
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
@@ -102,6 +104,7 @@ export default function DocumentsPage() {
     if (!file || !employeeId || form.title.trim().length < 2) return;
 
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const body = new FormData();
@@ -118,10 +121,10 @@ export default function DocumentsPage() {
       if (fileInput.current) fileInput.current.value = '';
       void load();
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response)) });
+      setMessage({ tone: 'error', text: report(await readError(response)) });
     }
     setBusy(false);
-  }, [api, employeeId, form, load]);
+  }, [api, employeeId, form, load, clearFields, report]);
 
   const archive = useCallback(
     async (id: string, title: string) => {
@@ -151,26 +154,30 @@ export default function DocumentsPage() {
       <div className="mb-5 flex flex-wrap items-end gap-2">
         <label className="text-sm">
           <span className="mb-1 block text-slate-500 dark:text-slate-400">Karyawan</span>
-          <select
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-            className={`${FIELD} min-w-64`}
-          >
-            <option value="">Pilih karyawan…</option>
-            {employees.map((employee) => (
-              <option key={employee.id} value={employee.id}>
-                {employee.employeeNumber} — {employee.fullName}
-              </option>
-            ))}
-          </select>
+          <Field name="employeeId" fields={fields}>
+            <select
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              className={`${FIELD} min-w-64`}
+            >
+              <option value="">Pilih karyawan…</option>
+              {employees.map((employee) => (
+                <option key={employee.id} value={employee.id}>
+                  {employee.employeeNumber} — {employee.fullName}
+                </option>
+              ))}
+            </select>
+          </Field>
         </label>
 
         <label className="flex items-center gap-2 pb-1.5 text-sm text-slate-500 dark:text-slate-400">
-          <input
-            type="checkbox"
-            checked={showArchived}
-            onChange={(e) => setShowArchived(e.target.checked)}
-          />
+          <Field name="archived">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+            />
+          </Field>
           Tampilkan yang diarsipkan
         </label>
       </div>
@@ -184,33 +191,39 @@ export default function DocumentsPage() {
           </p>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <select
-              value={form.kind}
-              onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
-              className={FIELD}
-            >
-              {KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {kind}
-                </option>
-              ))}
-            </select>
+            <Field name="kind" fields={fields} label="Jenis dokumen">
+              <select
+                value={form.kind}
+                onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
+                className={FIELD}
+              >
+                {KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {kind}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
-            <input
-              value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="Judul dokumen"
-              className={FIELD}
-            />
+            <Field name="title" fields={fields} label="Judul dokumen">
+              <input
+                value={form.title}
+                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                placeholder="Judul dokumen"
+                className={FIELD}
+              />
+            </Field>
 
             <label className="text-sm">
-              <input
-                type="date"
-                value={form.expiresAt}
-                onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                className={`${FIELD} w-full`}
-                title="Tanggal kedaluwarsa (opsional)"
-              />
+              <Field name="expiresAt" fields={fields}>
+                <input
+                  type="date"
+                  value={form.expiresAt}
+                  onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
+                  className={`${FIELD} w-full`}
+                  title="Tanggal kedaluwarsa (opsional)"
+                />
+              </Field>
             </label>
 
             <button
@@ -218,29 +231,31 @@ export default function DocumentsPage() {
               disabled={busy || form.title.trim().length < 2}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
             >
-              {busy ? 'Mengunggah…' : 'Unggah'}
+              {busy ? <Live>Mengunggah…</Live> : 'Unggah'}
             </button>
           </div>
 
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
-            className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-slate-700"
-          />
+          <Field name="file" fields={fields} label="Berkas">
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp"
+              className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-transparent file:px-3 file:py-1.5 file:text-sm dark:file:border-slate-700"
+            />
+          </Field>
         </section>
       )}
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
       {!employeeId && (

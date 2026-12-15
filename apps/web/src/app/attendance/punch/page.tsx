@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { messageFor, readError, flagMessage } from '@/lib/messages.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -58,6 +59,7 @@ export default function PunchPage() {
   });
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
+  const [queueEmptied, setQueueEmptied] = useState(false);
   /** Punches belonging to another user on this device. Shown, not hidden. */
   const [otherUsersQueued, setOtherUsersQueued] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -111,6 +113,8 @@ export default function PunchPage() {
     const result = await flushQueue(send, userId).catch(() => null);
     if (result && mounted.current) {
       setQueued(result.remaining);
+      if (result.remaining) setQueueEmptied(false);
+      else if (result.sent || result.refused) setQueueEmptied(true);
       setOtherUsersQueued(result.otherUsers);
       if (result.refused) {
         setOutcome({ queued: false, refusalText: `${result.refused} presensi tidak diterima. Periksa riwayat presensi dan hubungi HR.` });
@@ -320,13 +324,14 @@ export default function PunchPage() {
 
         {!online && (
           <p className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
-            Tidak ada koneksi. Aplikasi akan mencoba mengirim presensi saat jaringan pulih.
+            <Live error>Tidak ada koneksi. Aplikasi akan mencoba mengirim presensi saat jaringan pulih.</Live>
           </p>
         )}
 
+        {queued === 0 && queueEmptied && <Live className="sr-only">Antrean presensi kosong.</Live>}
         {queued > 0 && (
           <p className="mt-3 rounded-md bg-slate-100 px-4 py-3 text-sm dark:bg-slate-800">
-            {queued} presensi menunggu terkirim.{' '}
+            <Live>{queued} presensi menunggu terkirim.</Live>{' '}
             <button onClick={() => void flush()} className="text-brand-600 underline">
               Coba kirim sekarang
             </button>
@@ -341,9 +346,9 @@ export default function PunchPage() {
             berarti presensi itu hilang tanpa ada yang menyadarinya. */}
         {otherUsersQueued > 0 && (
           <p className="mt-3 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            {otherUsersQueued} presensi milik pengguna lain masih tertahan di
+            <Live>{otherUsersQueued} presensi milik pengguna lain masih tertahan di
             perangkat ini. Ia hanya dapat terkirim setelah pemiliknya masuk —
-            presensi tidak pernah dikirim atas nama orang lain.
+            presensi tidak pernah dikirim atas nama orang lain.</Live>
           </p>
         )}
 
@@ -362,7 +367,7 @@ export default function PunchPage() {
 
           {geo.status === 'ok' && (
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Terbaca — akurasi ±{geo.accuracyM} m
+              <Live>Terbaca — akurasi ±{geo.accuracyM} m</Live>
             </p>
           )}
 
@@ -391,15 +396,15 @@ export default function PunchPage() {
                 disabled={geo.status === 'asking'}
                 className="mt-3 rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
               >
-                {geo.status === 'asking' ? 'Membaca lokasi…' : 'Aktifkan lokasi'}
+                {geo.status === 'asking' ? <Live>Membaca lokasi…</Live> : 'Aktifkan lokasi'}
               </button>
             </>
           )}
 
           {consent?.location && (geo.status === 'denied' || geo.status === 'unavailable') && (
             <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-              {geo.notice}. Jika perusahaan mewajibkan lokasi, aktifkan izin di
-              peramban atau hubungi HR.
+              <Live error>{geo.notice}. Jika perusahaan mewajibkan lokasi, aktifkan izin di
+              peramban atau hubungi HR.</Live>
             </p>
           )}
         </section>
@@ -449,11 +454,11 @@ export default function PunchPage() {
                 disabled={photoBusy || !online}
                 className="mt-3 rounded-md border border-slate-300 px-3 py-1.5 text-sm transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
               >
-                {photoBusy ? 'Memproses…' : online ? 'Ambil foto' : 'Perlu koneksi'}
+                {photoBusy ? <Live>Memproses…</Live> : online ? 'Ambil foto' : 'Perlu koneksi'}
               </button>
             </>
           ) : null}
-          {photoError && <p role="alert">{photoError}</p>}
+          {photoError && <p><Live error>{photoError}</Live></p>}
         </section>
 
         {consent && consent.pending.length > 0 && (
@@ -485,14 +490,15 @@ export default function PunchPage() {
           </button>
         </div>
 
+        {busy && <Live className="sr-only">Menyimpan presensi…</Live>}
         {outcome && (
           <section className="mt-5 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             {!outcome.queued && outcome.refusalText ? (
-              <p role="alert">{outcome.refusalText}</p>
+              <p><Live error>{outcome.refusalText}</Live></p>
             ) : outcome.queued ? (
               <>
-                <p className="font-medium">Presensi tersimpan di perangkat</p>
-                {outcome.refusalText && <p role="alert">{outcome.refusalText}</p>}
+                <p className="font-medium"><Live>Presensi tersimpan di perangkat</Live></p>
+                {outcome.refusalText && <p><Live error>{outcome.refusalText}</Live></p>}
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Aplikasi akan mencoba mengirim ulang. Jam presensi yang
                   tercatat adalah jam Anda menekan tombol, bukan jam pengiriman.
@@ -500,9 +506,9 @@ export default function PunchPage() {
               </>
             ) : (
               <>
-                <p className="font-medium">
+                <p className="font-medium"><Live>
                   {outcome.needsReview ? 'Presensi tercatat, menunggu tinjauan' : 'Presensi tercatat'}
-                </p>
+                </Live></p>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   Skor kepercayaan {outcome.trustScore}/100
                 </p>

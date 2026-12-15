@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, apiError } from '@/lib/messages.ts';
+import { apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -62,10 +63,12 @@ const FIELD =
 export default function PayrollComponentsPage() {
   const { api, refusal } = usePageSession('payroll');
 
+  const { fields, report, clearFields } = useFields();
   const [components, setComponents] = useState<Component[]>([]);
   const [variables, setVariables] = useState<string[]>([]);
   const [functions, setFunctions] = useState<string[]>([]);
   const [check, setCheck] = useState<FormulaCheck | null>(null);
+  const [editingFormula, setEditingFormula] = useState(false);
 
   const [form, setForm] = useState({
     code: '',
@@ -124,6 +127,7 @@ export default function PayrollComponentsPage() {
 
   const save = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/payroll/components', {
@@ -150,7 +154,7 @@ export default function PayrollComponentsPage() {
     setMessage(
       response.ok
         ? { tone: 'ok', text: `Komponen ${form.code} tersimpan.` }
-        : { tone: 'error', text: messageFor(apiError(response, json)) },
+        : { tone: 'error', text: report(apiError(response, json)) },
     );
 
     if (response.ok) {
@@ -158,7 +162,7 @@ export default function PayrollComponentsPage() {
       void load();
     }
     setBusy(false);
-  }, [api, form, load]);
+  }, [api, form, load, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -213,50 +217,62 @@ export default function PayrollComponentsPage() {
         <h2 className="text-sm font-medium">Tambah atau ubah komponen</h2>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <input
-            value={form.code}
-            onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-            placeholder="KODE_KOMPONEN"
-            className={`${FIELD} font-mono`}
-          />
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Nama komponen"
-            className={FIELD}
-          />
-          <select
-            value={form.type}
-            onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-            className={FIELD}
-          >
-            {Object.entries(TYPE_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <select
-            value={form.calcMethod}
-            onChange={(e) => setForm((f) => ({ ...f, calcMethod: e.target.value }))}
-            className={FIELD}
-          >
-            {Object.entries(METHOD_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Field name="code" fields={fields} label="Kode komponen">
+            <input
+              value={form.code}
+              onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+              placeholder="KODE_KOMPONEN"
+              className={`${FIELD} font-mono`}
+            />
+          </Field>
+          <Field name="name" fields={fields} label="Nama komponen">
+            <input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="Nama komponen"
+              className={FIELD}
+            />
+          </Field>
+          <Field name="type" fields={fields} label="Jenis">
+            <select
+              value={form.type}
+              onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+              className={FIELD}
+            >
+              {Object.entries(TYPE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field name="calcMethod" fields={fields} label="Metode perhitungan">
+            <select
+              value={form.calcMethod}
+              onChange={(e) => setForm((f) => ({ ...f, calcMethod: e.target.value }))}
+              className={FIELD}
+            >
+              {Object.entries(METHOD_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
 
         {form.calcMethod === 'FORMULA' ? (
           <>
-            <input
-              value={form.expression}
-              onChange={(e) => setForm((f) => ({ ...f, expression: e.target.value }))}
-              placeholder="mis. if(HARI_KERJA > 0, GAJI_POKOK / HARI_KERJA * HARI_ALFA, 0)"
-              className={`mt-2 w-full ${FIELD} font-mono`}
-            />
+            <Field name="expression" fields={fields} label="Rumus">
+              <input
+                value={form.expression}
+                onFocus={() => setEditingFormula(true)}
+                onBlur={() => setEditingFormula(false)}
+                onChange={(e) => setForm((f) => ({ ...f, expression: e.target.value }))}
+                placeholder="mis. if(HARI_KERJA > 0, GAJI_POKOK / HARI_KERJA * HARI_ALFA, 0)"
+                className={`mt-2 w-full ${FIELD} font-mono`}
+              />
+            </Field>
 
             {/* Umpan balik saat mengetik. Formula yang salah ditemukan saat run
                 berarti ditemukan pada tanggal 25. */}
@@ -268,9 +284,11 @@ export default function PayrollComponentsPage() {
                     : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
                 }`}
               >
-                {check.ok
-                  ? `Formula sah. Memakai: ${check.variables.join(', ') || '(tanpa variabel)'}`
-                  : 'Rumus belum sesuai. Periksa susunan rumus dan kode komponen.'}
+                <Live error={!check.ok} quiet={editingFormula}>
+                  {check.ok
+                    ? `Formula sah. Memakai: ${check.variables.join(', ') || '(tanpa variabel)'}`
+                    : 'Rumus belum sesuai. Periksa susunan rumus dan kode komponen.'}
+                </Live>
               </p>
             )}
 
@@ -287,62 +305,74 @@ export default function PayrollComponentsPage() {
           </>
         ) : form.calcMethod === 'PERCENTAGE' ? (
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <input
-              type="number"
-              step="0.0001"
-              value={form.rate}
-              onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
-              placeholder="Tarif, mis. 0.01 untuk 1%"
-              className={FIELD}
-            />
-            <select
-              value={form.baseComponentCode}
-              onChange={(e) => setForm((f) => ({ ...f, baseComponentCode: e.target.value }))}
-              className={FIELD}
-            >
-              <option value="">Dasar perhitungan…</option>
-              {components.map((component) => (
-                <option key={component.id} value={component.code}>
-                  {component.code}
-                </option>
-              ))}
-            </select>
+            <Field name="rate" fields={fields} label="Tarif">
+              <input
+                type="number"
+                step="0.0001"
+                value={form.rate}
+                onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
+                placeholder="Tarif, mis. 0.01 untuk 1%"
+                className={FIELD}
+              />
+            </Field>
+            <Field name="baseComponentCode" fields={fields} label="Komponen dasar">
+              <select
+                value={form.baseComponentCode}
+                onChange={(e) => setForm((f) => ({ ...f, baseComponentCode: e.target.value }))}
+                className={FIELD}
+              >
+                <option value="">Dasar perhitungan…</option>
+                {components.map((component) => (
+                  <option key={component.id} value={component.code}>
+                    {component.code}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
         ) : (
-          <input
-            type="number"
-            value={form.amount}
-            onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
-            placeholder="Nilai bawaan (dapat ditimpa per karyawan)"
-            className={`mt-2 w-full ${FIELD}`}
-          />
+          <Field name="amount" fields={fields} label="Nilai">
+            <input
+              type="number"
+              value={form.amount}
+              onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+              placeholder="Nilai bawaan (dapat ditimpa per karyawan)"
+              className={`mt-2 w-full ${FIELD}`}
+            />
+          </Field>
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.taxable}
-              onChange={(e) => setForm((f) => ({ ...f, taxable: e.target.checked }))}
-            />
+            <Field name="taxable" fields={fields}>
+              <input
+                type="checkbox"
+                checked={form.taxable}
+                onChange={(e) => setForm((f) => ({ ...f, taxable: e.target.checked }))}
+              />
+            </Field>
             Termasuk objek pajak
           </label>
           <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.bpjsBase}
-              onChange={(e) => setForm((f) => ({ ...f, bpjsBase: e.target.checked }))}
-            />
+            <Field name="bpjsBase" fields={fields}>
+              <input
+                type="checkbox"
+                checked={form.bpjsBase}
+                onChange={(e) => setForm((f) => ({ ...f, bpjsBase: e.target.checked }))}
+              />
+            </Field>
             Termasuk dasar BPJS
           </label>
           <label className="flex items-center gap-2">
             Urutan
-            <input
-              type="number"
-              value={form.sortOrder}
-              onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
-              className={`${FIELD} w-20`}
-            />
+            <Field name="sortOrder" fields={fields}>
+              <input
+                type="number"
+                value={form.sortOrder}
+                onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
+                className={`${FIELD} w-20`}
+              />
+            </Field>
           </label>
 
           <button
@@ -350,20 +380,20 @@ export default function PayrollComponentsPage() {
             disabled={busy || form.code.length < 1 || form.name.length < 2}
             className="ml-auto rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
           >
-            {busy ? 'Menyimpan…' : 'Simpan komponen'}
+            {busy ? <Live>Menyimpan…</Live> : 'Simpan komponen'}
           </button>
         </div>
 
         {message && (
-          <p role={message.tone === 'error' ? 'alert' : 'status'}
+          <p
             className={`mt-3 rounded-md px-3 py-2 text-sm ${
               message.tone === 'ok'
                 ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                 : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
             }`}
-          >
+          ><Live error={message.tone === 'error'}>
             {message.text}
-          </p>
+          </Live></p>
         )}
       </section>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Field, Live } from '@/components/feedback.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { auditActionLabels, auditEntityLabels } from '@/lib/messages.ts';
@@ -100,32 +101,40 @@ export default function AuditPage() {
       </p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-4">
-        <select aria-label="Tindakan" value={filter.action} className={FIELD}
-          onChange={(e) => setFilter((f) => ({ ...f, action: e.target.value }))}>
-          <option value="">Semua tindakan</option>
-          {actionOptions}
-        </select>
-        <select aria-label="Jenis data" value={filter.entityType} className={FIELD}
-          onChange={(e) => setFilter((f) => ({ ...f, entityType: e.target.value }))}>
-          <option value="">Semua jenis data</option>
-          {entityOptions}
-        </select>
-        <input
-          type="date"
-          value={filter.from}
-          onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value }))}
-          className={FIELD}
-        />
-        <input
-          type="date"
-          value={filter.to}
-          onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))}
-          className={FIELD}
-        />
+        <Field name="action" label="Tindakan">
+          <select aria-label="Tindakan" value={filter.action} className={FIELD}
+            onChange={(e) => setFilter((f) => ({ ...f, action: e.target.value }))}>
+            <option value="">Semua tindakan</option>
+            {actionOptions}
+          </select>
+        </Field>
+        <Field name="entityType" label="Jenis data">
+          <select aria-label="Jenis data" value={filter.entityType} className={FIELD}
+            onChange={(e) => setFilter((f) => ({ ...f, entityType: e.target.value }))}>
+            <option value="">Semua jenis data</option>
+            {entityOptions}
+          </select>
+        </Field>
+        <Field name="from" label="Dari tanggal">
+          <input
+            type="date"
+            value={filter.from}
+            onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value }))}
+            className={FIELD}
+          />
+        </Field>
+        <Field name="to" label="Sampai tanggal">
+          <input
+            type="date"
+            value={filter.to}
+            onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))}
+            className={FIELD}
+          />
+        </Field>
       </div>
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-500">Memuat…</p>
+        <p className="mt-6 text-sm text-slate-500"><Live>Memuat…</Live></p>
       ) : entries.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">Tidak ada jejak yang cocok.</p>
       ) : (

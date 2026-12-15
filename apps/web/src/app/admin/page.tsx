@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, readError, statusLabel } from '@/lib/messages.ts';
+import { readError, statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdminSession } from './admin-session.tsx';
 
@@ -72,12 +73,14 @@ export default function AdminPage() {
 // ---------------------------------------------------------------------------
 
 function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => void }) {
+  const { fields, report, clearFields } = useFields();
   const [form, setForm] = useState({ email: '', password: '', totp: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const kirim = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setError(null);
 
     const response = await fetch('/admin/api/auth/login', {
@@ -94,10 +97,11 @@ function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => vo
       // server pun tidak. Membedakannya memberi tahu penyerang bahwa kata
       // sandinya sudah benar, dan bagi akun yang memegang kunci ke seluruh
       // platform, informasi itu tidak perlu diberikan.
-      setError('Kredensial tidak sah.');
+      const error = await readError(response);
+      setError(error.code === 'VALIDATION_FAILED' ? report(error) : 'Kredensial tidak sah.');
     }
     setBusy(false);
-  }, [form, onMasuk]);
+  }, [form, onMasuk, clearFields, report]);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
@@ -108,32 +112,38 @@ function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => vo
         </p>
 
         <div className="mt-5 space-y-3">
-          <input
-            type="email"
-            value={form.email}
-            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            placeholder="Email"
-            className={`${FIELD} w-full`}
-          />
-          <input
-            type="password"
-            value={form.password}
-            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            placeholder="Kata sandi"
-            className={`${FIELD} w-full`}
-          />
-          <input
-            inputMode="numeric"
-            value={form.totp}
-            onChange={(e) => setForm((f) => ({ ...f, totp: e.target.value.replace(/\D/g, '') }))}
-            placeholder="Kode TOTP 6 digit"
-            maxLength={6}
-            className={`${FIELD} w-full font-mono tracking-widest`}
-          />
+          <Field name="email" fields={fields} label="Email">
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              placeholder="Email"
+              className={`${FIELD} w-full`}
+            />
+          </Field>
+          <Field name="password" fields={fields} label="Kata sandi">
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              placeholder="Kata sandi"
+              className={`${FIELD} w-full`}
+            />
+          </Field>
+          <Field name="totp" fields={fields} label="Kode TOTP">
+            <input
+              inputMode="numeric"
+              value={form.totp}
+              onChange={(e) => setForm((f) => ({ ...f, totp: e.target.value.replace(/\D/g, '') }))}
+              placeholder="Kode TOTP 6 digit"
+              maxLength={6}
+              className={`${FIELD} w-full font-mono tracking-widest`}
+            />
+          </Field>
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>
+          <p className="mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800"><Live error>{error}</Live></p>
         )}
 
         <button
@@ -141,7 +151,7 @@ function LayarMasuk({ onMasuk }: { onMasuk: (token: string, email: string) => vo
           disabled={busy || form.totp.length !== 6}
           className="mt-4 w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
         >
-          {busy ? 'Memeriksa…' : 'Masuk'}
+          {busy ? <Live>Memeriksa…</Live> : 'Masuk'}
         </button>
 
         {/*
@@ -168,10 +178,12 @@ function Konsol({
   onKeluar: () => void;
   api: (path: string, init?: RequestInit) => Promise<Response>;
 }) {
+  const { fields, report, clearFields } = useFields();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tenants, setTenants] = useState<TenantRow[]>([]);
   const [cari, setCari] = useState('');
   const [detail, setDetail] = useState<TenantDetail | null>(null);
+  const [change, setChange] = useState<{ tenantId: string; status: string; reason: string } | null>(null);
   const [pesan, setPesan] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -199,6 +211,7 @@ function Konsol({
   const ubahModul = useCallback(
     async (tenantId: string, moduleCode: string, enabled: boolean) => {
       setBusy(true);
+      clearFields();
       setPesan(null);
       const response = await api('/admin/api/tenants', {
         method: 'POST',
@@ -212,30 +225,27 @@ function Konsol({
         await bukaDetail(tenantId);
         await muat();
       } else {
-        setPesan({ tone: 'error', text: messageFor(await readError(response)) });
+        setPesan({ tone: 'error', text: report(await readError(response), moduleCode) });
       }
       setBusy(false);
     },
-    [api, bukaDetail, muat],
+    [api, bukaDetail, muat, clearFields, report],
   );
 
   const ubahStatus = useCallback(
-    async (tenantId: string, status: string) => {
-      // Alasan diminta di sini, bukan opsional, karena server memang menolaknya
-      // tanpa alasan — dan "menonaktifkan seluruh akses satu perusahaan" adalah
-      // tindakan yang harus meninggalkan kalimat, bukan hanya stempel waktu.
-      const alasan = window.prompt(
-        `Alasan mengubah status menjadi ${statusLabel(status)}? (minimal 8 karakter, tercatat di jejak audit platform)`,
-      );
-      if (!alasan || alasan.trim().length < 8) return;
+    async () => {
+      if (!change || busy || change.tenantId !== detail?.id || change.reason.trim().length < 8) return;
+      const { tenantId, status, reason } = change;
 
       setBusy(true);
+      clearFields();
       setPesan(null);
       const response = await api('/admin/api/tenants/status', {
         method: 'POST',
-        body: JSON.stringify({ tenantId, status, reason: alasan.trim() }),
+        body: JSON.stringify({ tenantId, status, reason: reason.trim() }),
       });
       if (response.ok) {
+        setChange(null);
         setPesan({
           tone: 'ok',
           text:
@@ -246,11 +256,11 @@ function Konsol({
         await bukaDetail(tenantId);
         await muat();
       } else {
-        setPesan({ tone: 'error', text: messageFor(await readError(response)) });
+        setPesan({ tone: 'error', text: report(await readError(response), 'status') });
       }
       setBusy(false);
     },
-    [api, bukaDetail, muat],
+    [api, bukaDetail, muat, clearFields, report, busy, change, detail?.id],
   );
 
   const terlihat = tenants.filter(
@@ -277,13 +287,13 @@ function Konsol({
         </header>
 
         {pesan && (
-          <p role={pesan.tone === 'error' ? 'alert' : 'status'}
+          <p
             className={`mt-4 rounded-md px-4 py-3 text-sm ${
               pesan.tone === 'ok' ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'
             }`}
-          >
+          ><Live error={pesan.tone === 'error'}>
             {pesan.text}
-          </p>
+          </Live></p>
         )}
 
         {overview && (
@@ -303,12 +313,14 @@ function Konsol({
 
         <section className="mt-6 rounded-lg border border-slate-300 bg-white">
           <div className="border-b border-slate-200 p-4">
-            <input
-              value={cari}
-              onChange={(e) => setCari(e.target.value)}
-              placeholder="Cari kode atau nama perusahaan…"
-              className={`${FIELD} w-full sm:w-96`}
-            />
+            <Field name="search" label="Pencarian">
+              <input
+                value={cari}
+                onChange={(e) => setCari(e.target.value)}
+                placeholder="Cari kode atau nama perusahaan…"
+                className={`${FIELD} w-full sm:w-96`}
+              />
+            </Field>
           </div>
 
           <DataTable className="min-w-full text-sm">
@@ -344,7 +356,8 @@ function Konsol({
                   <td className="px-4 py-2">{tenant.userCount}</td>
                   <td className="px-4 py-2">
                     <button
-                      onClick={() => void bukaDetail(tenant.id)}
+                      disabled={busy}
+                      onClick={() => { setChange(null); void bukaDetail(tenant.id); }}
                       className="text-slate-900 underline"
                     >
                       Kelola
@@ -376,7 +389,7 @@ function Konsol({
                   {detail.churnedAt && ` · diakhiri ${detail.churnedAt.slice(0, 10)}`}
                 </p>
               </div>
-              <button onClick={() => setDetail(null)} className="text-sm text-slate-500 underline">
+              <button disabled={busy} onClick={() => { setChange(null); setDetail(null); }} className="text-sm text-slate-500 underline">
                 Tutup
               </button>
             </div>
@@ -389,7 +402,11 @@ function Konsol({
                   .map((status) => (
                     <button
                       key={status}
-                      onClick={() => void ubahStatus(detail.id, status)}
+                      onClick={() => {
+                        clearFields();
+                        setPesan(null);
+                        setChange({ tenantId: detail.id, status, reason: '' });
+                      }}
                       disabled={busy}
                       className={`rounded-md border px-3 py-1.5 text-sm transition disabled:opacity-50 ${
                         status === 'SUSPENDED' || status === 'CHURNED'
@@ -401,6 +418,25 @@ function Konsol({
                     </button>
                   ))}
               </div>
+              {change?.tenantId === detail.id && (
+                <form className="mt-3 space-y-2 text-sm" onSubmit={(event) => {
+                  event.preventDefault();
+                  void ubahStatus();
+                }}>
+                  <label className="block">
+                    Alasan mengubah status menjadi {statusLabel(change.status)} (minimal 8 karakter, tercatat di jejak audit platform)
+                    <Field name="reason" scope="status" fields={fields}>
+                      <input className="mt-1 w-full rounded-md border px-3 py-2" required minLength={8} maxLength={500}
+                        value={change.reason} readOnly={busy}
+                        onChange={(event) => setChange({ ...change, reason: event.target.value })} />
+                    </Field>
+                  </label>
+                  <button disabled={busy || change.reason.trim().length < 8} className="rounded-md border px-3 py-1.5 disabled:opacity-50">
+                    {busy ? <Live>Menyimpan…</Live> : 'Simpan status'}
+                  </button>
+                  <button type="button" className="ml-3 underline" disabled={busy} onClick={() => setChange(null)}>Batal</button>
+                </form>
+              )}
               <p className="mt-2 text-xs text-slate-500">
                 Menangguhkan tidak menghapus apa pun. Pelanggan yang membayar
                 tunggakannya menemukan seluruh datanya utuh, dan yang tidak
@@ -416,13 +452,15 @@ function Konsol({
                     key={modul.code}
                     className="flex items-start gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm"
                   >
-                    <input
-                      type="checkbox"
-                      checked={modul.enabled}
-                      disabled={busy || modul.isCore}
-                      onChange={(e) => void ubahModul(detail.id, modul.code, e.target.checked)}
-                      className="mt-1"
-                    />
+                    <Field name="moduleCode" fields={fields} scope={modul.code}>
+                      <input
+                        type="checkbox"
+                        checked={modul.enabled}
+                        disabled={busy || change !== null || modul.isCore}
+                        onChange={(e) => void ubahModul(detail.id, modul.code, e.target.checked)}
+                        className="mt-1"
+                      />
+                    </Field>
                     <span className="flex-1">
                       {modul.name}
                       <span className="ml-2 font-mono text-xs text-slate-400">{modul.code}</span>

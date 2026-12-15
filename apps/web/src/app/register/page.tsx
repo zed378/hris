@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, apiError, fieldMessage, fieldMessages } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { apiError, fieldMessage } from '@/lib/messages.ts';
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,6 +49,7 @@ function slugify(name: string): string {
 export default function RegisterPage() {
   const router = useRouter();
 
+  const { fields, report, clearFields } = useFields();
   const [form, setForm] = useState({
     companyName: '',
     tenantCode: '',
@@ -59,7 +61,6 @@ export default function RegisterPage() {
   const [codeEdited, setCodeEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [done, setDone] = useState<{ tenantCode: string; trialEndsAt: string | null } | null>(
     null,
   );
@@ -94,8 +95,8 @@ export default function RegisterPage() {
 
   const submit = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setError(null);
-    setFieldErrors({});
 
     const response = await fetch('/api/tenants/register', {
       method: 'POST',
@@ -112,24 +113,23 @@ export default function RegisterPage() {
     if (response.ok && json) {
       setDone({ tenantCode: json.tenantCode ?? form.tenantCode, trialEndsAt: json.trialEndsAt ?? null });
     } else {
-      setError(messageFor(apiError(response, json)));
-      setFieldErrors(fieldMessages(json?.error?.details));
+      setError(report(apiError(response, json)));
     }
 
     setBusy(false);
-  }, [form]);
+  }, [form, clearFields, report]);
 
   if (done) {
     return (
       <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-10">
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-6 dark:border-emerald-800 dark:bg-emerald-950/40">
-          <h1 className="text-lg font-semibold text-emerald-900 dark:text-emerald-200">
+          <h1 className="text-lg font-semibold text-emerald-900 dark:text-emerald-200"><Live>
             Perusahaan Anda siap
-          </h1>
-          <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-200">
+          </Live></h1>
+          <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-200"><Live>
             Masuk dengan kode perusahaan <strong>{done.tenantCode}</strong> dan email
             yang baru Anda daftarkan.
-          </p>
+          </Live></p>
           {done.trialEndsAt && (
             <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-200">
               Uji coba berlaku sampai{' '}
@@ -168,80 +168,77 @@ export default function RegisterPage() {
       <div className="space-y-4">
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Nama perusahaan</span>
-          <input
-            value={form.companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-            placeholder="PT Maju Bersama Sejahtera"
-            className={FIELD}
-            autoComplete="organization"
-          />
-          {fieldErrors['companyName'] && <span role="alert">{fieldErrors['companyName'].join(', ')}</span>}
+          <Field name="companyName" fields={fields}>
+            <input
+              value={form.companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="PT Maju Bersama Sejahtera"
+              className={FIELD}
+              autoComplete="organization"
+            />
+          </Field>
         </label>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Kode perusahaan</span>
-          <input
-            value={form.tenantCode}
-            onChange={(e) => {
-              setCodeEdited(true);
-              setForm((f) => ({ ...f, tenantCode: e.target.value.toLowerCase() }));
-            }}
-            placeholder="maju-bersama"
-            className={`${FIELD} font-mono`}
-          />
+          <Field name="tenantCode" fields={fields}>
+            <input
+              value={form.tenantCode}
+              onChange={(e) => {
+                setCodeEdited(true);
+                setForm((f) => ({ ...f, tenantCode: e.target.value.toLowerCase() }));
+              }}
+              placeholder="maju-bersama"
+              className={`${FIELD} font-mono`}
+            />
+          </Field>
           {/* Peringatan permanen ditulis sebelum orang mengetik, bukan setelah
               ia menekan daftar. */}
           <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
             Dipakai setiap kali karyawan Anda masuk, dan{' '}
             <strong>tidak dapat diubah</strong> setelah perusahaan dibuat.
           </span>
-          {fieldErrors['tenantCode'] && (
-            <span className="mt-1 block text-xs text-red-600">
-              {fieldErrors['tenantCode'].join(', ')}
-            </span>
-          )}
         </label>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Nama Anda</span>
-          <input
-            value={form.ownerFullName}
-            onChange={(e) => setForm((f) => ({ ...f, ownerFullName: e.target.value }))}
-            className={FIELD}
-            autoComplete="name"
-          />
-          {fieldErrors['ownerFullName'] && <span role="alert">{fieldErrors['ownerFullName'].join(', ')}</span>}
+          <Field name="ownerFullName" fields={fields}>
+            <input
+              value={form.ownerFullName}
+              onChange={(e) => setForm((f) => ({ ...f, ownerFullName: e.target.value }))}
+              className={FIELD}
+              autoComplete="name"
+            />
+          </Field>
         </label>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Email Anda</span>
-          <input
-            type="email"
-            value={form.ownerEmail}
-            onChange={(e) => setForm((f) => ({ ...f, ownerEmail: e.target.value }))}
-            className={FIELD}
-            autoComplete="email"
-          />
+          <Field name="ownerEmail" fields={fields}>
+            <input
+              type="email"
+              value={form.ownerEmail}
+              onChange={(e) => setForm((f) => ({ ...f, ownerEmail: e.target.value }))}
+              className={FIELD}
+              autoComplete="email"
+            />
+          </Field>
           <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
             Akun ini menjadi pemilik perusahaan dengan akses penuh.
           </span>
-          {fieldErrors['ownerEmail'] && (
-            <span className="mt-1 block text-xs text-red-600">
-              {fieldErrors['ownerEmail'].join(', ')}
-            </span>
-          )}
         </label>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Kata sandi</span>
-          <input
-            type="password"
-            value={form.ownerPassword}
-            onChange={(e) => setForm((f) => ({ ...f, ownerPassword: e.target.value }))}
-            className={FIELD}
-            autoComplete="new-password"
-          />
-          {fieldErrors['ownerPassword'] && <span role="alert">{fieldErrors['ownerPassword'].join(', ')}</span>}
+          <Field name="ownerPassword" fields={fields}>
+            <input
+              type="password"
+              value={form.ownerPassword}
+              onChange={(e) => setForm((f) => ({ ...f, ownerPassword: e.target.value }))}
+              className={FIELD}
+              autoComplete="new-password"
+            />
+          </Field>
           {/* Syaratnya ditampilkan sambil mengetik, bukan sebagai penolakan
               setelah menekan tombol. */}
           <ul className="mt-2 space-y-0.5">
@@ -262,9 +259,9 @@ export default function RegisterPage() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300">
+        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-300"><Live error>
           {error}
-        </p>
+        </Live></p>
       )}
 
       <button
@@ -272,7 +269,7 @@ export default function RegisterPage() {
         disabled={!canSubmit}
         className="mt-6 rounded-md bg-brand-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
       >
-        {busy ? 'Menyiapkan perusahaan Anda…' : 'Mulai uji coba 14 hari'}
+        {busy ? <Live>Menyiapkan perusahaan Anda…</Live> : 'Mulai uji coba 14 hari'}
       </button>
 
       <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">

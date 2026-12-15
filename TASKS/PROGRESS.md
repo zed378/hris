@@ -246,8 +246,8 @@ In order. Each is unblocked today.
 | PF-05 | Offline state beyond punch | S | P2 | TODO | PF-01 |
 | PF-06 | Focus, skip link, nav label | S | P1 | DONE | PF-01 |
 | PF-07 | Page titles and focus on navigation | S | P1 | WIP | — |
-| PF-08 | Announce async outcomes | S | P1 | TODO | — |
-| PF-09 | Field-level server errors | M | P1 | TODO | PF-01 |
+| PF-08 | Announce async outcomes | S | P1 | WIP | screen reader check |
+| PF-09 | Field-level server errors | M | P1 | REVIEW | browser check |
 | PF-10 | Images, contrast, touch targets | S | P2 | TODO | — |
 | PF-11 | First-run setup guidance | S | P1 | TODO | PF-01 |
 | PF-12 | Tenant time zone in HR views | S | P2 | TODO | — |

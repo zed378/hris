@@ -11,6 +11,7 @@ Add a line here when writing a record — an unindexed record is a record nobody
 | Date | Task | Record | Hook |
 |---|---|---|---|
 | 2026-12-15 | P0-15 | [Compose storage](./records/2026-12-15-compose-storage.md) | Uploads live on one shared volume; the proxy accepts what the app accepts |
+| 2026-12-15 | PF-08 / PF-09 | [Announcements and field errors](./records/2026-12-15-announcements-and-field-errors.md) | Shared `Live` and `Field`; validation errors land on their fields |
 | 2026-12-15 | PF-18 | [Pocket pages](./records/2026-12-15-pocket-pages.md) | My attendance, leave and payslips stack on phones |
 | 2026-12-15 | P1-21 | [Refresh grace](./records/2026-12-15-refresh-grace.md) | A replay within 10 seconds of a rotation is refused without ending the session (ADR-041) |
 | 2026-12-14 | PF-03 / PF-20 | [Browser checks](./records/2026-12-14-browser-checks.md) | 64 views at 360 px, ten flows on a real backend, what stays unverified |

@@ -1,6 +1,7 @@
 'use client';
 
-import { flagMessage, messageFor, punchSources, readError } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { flagMessage, punchSources, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -40,12 +41,14 @@ interface Stats {
 
 export default function ReviewPage() {
   const { api, refusal } = usePageSession('attendance');
+  const { fields, report, clearFields } = useFields();
   const [punches, setPunches] = useState<FlaggedPunch[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ id: string; text: string } | null>(null);
+  const [decision, setDecision] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,20 +71,23 @@ export default function ReviewPage() {
       if (reason.length < 4) return;
 
       setBusy(punchId);
+      clearFields();
       setFailure(null);
+      setDecision('');
       const response = await api('/api/attendance/review', {
         method: 'POST',
         body: JSON.stringify({ punchId, approve, reason }),
       });
       if (response.ok) {
         setPunches((rows) => rows.filter((row) => row.id !== punchId));
+        setDecision(approve ? 'Presensi disetujui.' : 'Presensi ditolak.');
         setStats((s) => (s ? { ...s, pending: s.pending - 1 } : s));
       } else {
-        setFailure({ id: punchId, text: messageFor(await readError(response)) });
+        setFailure({ id: punchId, text: report(await readError(response), punchId) });
       }
       setBusy(null);
     },
-    [api, note],
+    [api, note, clearFields, report],
   );
 
   // Ambang 12% dari docs/PLAN/12 §11. Di atas itu, HR berhenti meninjau dan skor
@@ -122,7 +128,8 @@ export default function ReviewPage() {
         </div>
       )}
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      <Live className="sr-only">{busy ? 'Menyimpan…' : decision}</Live>
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {!loading && punches.length === 0 && (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -170,14 +177,16 @@ export default function ReviewPage() {
               ))}
             </ul>
 
-            {failure?.id === punch.id && <p role="alert">{failure.text}</p>}
+            {failure?.id === punch.id && <p><Live error>{failure.text}</Live></p>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <input
-                value={note[punch.id] ?? ''}
-                onChange={(e) => setNote((n) => ({ ...n, [punch.id]: e.target.value }))}
-                placeholder="Alasan keputusan (wajib)"
-                className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
-              />
+              <Field name="reason" fields={fields} scope={punch.id} label="Alasan">
+                <input
+                  value={note[punch.id] ?? ''}
+                  onChange={(e) => setNote((n) => ({ ...n, [punch.id]: e.target.value }))}
+                  placeholder="Alasan keputusan (wajib)"
+                  className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
+                />
+              </Field>
               <button
                 onClick={() => void decide(punch.id, true)}
                 disabled={busy === punch.id || (note[punch.id] ?? '').trim().length < 4}

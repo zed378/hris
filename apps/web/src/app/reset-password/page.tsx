@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TokenPasswordForm } from '@/components/token-password-form.tsx';
@@ -42,7 +43,7 @@ export default function ResetPasswordPage() {
   // halaman ini sebagai statis, dan kegagalannya muncul saat build — bukan saat
   // dijalankan.
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400">Memuat…</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400"><Live>Memuat…</Live></div>}>
       <ResetPasswordInner />
     </Suspense>
   );

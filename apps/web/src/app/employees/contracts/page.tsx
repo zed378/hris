@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -63,7 +64,7 @@ export default function ContractsPage() {
         </div>
       )}
 
-      {loading && <p className="mt-6 text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="mt-6 text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {!loading && contracts.length === 0 && (
         <p className="mt-6 rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">

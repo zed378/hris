@@ -1,5 +1,6 @@
 'use client';
 
+import { Field, Live } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -143,39 +144,43 @@ export default function LeaveCalendarPage() {
       </header>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select
-          value={month}
-          onChange={(e) => setMonth(Number(e.target.value))}
-          className={FIELD}
-        >
-          {[
-            'Januari',
-            'Februari',
-            'Maret',
-            'April',
-            'Mei',
-            'Juni',
-            'Juli',
-            'Agustus',
-            'September',
-            'Oktober',
-            'November',
-            'Desember',
-          ].map((label, index) => (
-            <option key={label} value={index}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Field name="month" label="Bulan">
+          <select
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
+            className={FIELD}
+          >
+            {[
+              'Januari',
+              'Februari',
+              'Maret',
+              'April',
+              'Mei',
+              'Juni',
+              'Juli',
+              'Agustus',
+              'September',
+              'Oktober',
+              'November',
+              'Desember',
+            ].map((label, index) => (
+              <option key={label} value={index}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
 
-        <input
-          type="number"
-          value={year}
-          min={2000}
-          max={2100}
-          onChange={(e) => setYear(Number(e.target.value))}
-          className={`${FIELD} w-24`}
-        />
+        <Field name="year" label="Tahun">
+          <input
+            type="number"
+            value={year}
+            min={2000}
+            max={2100}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className={`${FIELD} w-24`}
+          />
+        </Field>
 
         {puncak > 0 && (
           <span className="ml-auto text-sm text-slate-500 dark:text-slate-400">
@@ -184,7 +189,7 @@ export default function LeaveCalendarPage() {
         )}
       </div>
 
-      {loading && <p className="text-sm text-slate-400">Memuat…</p>}
+      {loading && <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>}
 
       {!loading && rows.length === 0 && (
         <p className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">

@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { leaveLedgerNote, messageFor, readError } from '@/lib/messages.ts';
+import { leaveLedgerNote, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -74,6 +75,7 @@ export default function LeavePoliciesPage() {
   const { api, refusal, rawApi, can } = usePageSession('leave');
   const canManageBalance = can('leave.balance.manage');
 
+  const { fields, report, clearFields } = useFields();
   const [types, setTypes] = useState<LeaveType[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [employeeId, setEmployeeId] = useState('');
@@ -143,6 +145,7 @@ export default function LeavePoliciesPage() {
     }
 
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api('/api/leave/balances', {
@@ -164,10 +167,10 @@ export default function LeavePoliciesPage() {
       setForm((f) => ({ ...f, days: '', reason: '' }));
       void loadBalances();
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response)) });
+      setMessage({ tone: 'error', text: report(await readError(response)) });
     }
     setBusy(false);
-  }, [api, employeeId, form, loadBalances]);
+  }, [api, employeeId, form, loadBalances, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -236,18 +239,20 @@ export default function LeavePoliciesPage() {
 
       <h2 className="mb-3 text-sm font-medium">Saldo per karyawan</h2>
 
-      <select
-        value={employeeId}
-        onChange={(e) => setEmployeeId(e.target.value)}
-        className={`${FIELD} mb-4 min-w-64`}
-      >
-        <option value="">Pilih karyawan…</option>
-        {employees.map((employee) => (
-          <option key={employee.id} value={employee.id}>
-            {employee.employeeNumber} — {employee.fullName}
-          </option>
-        ))}
-      </select>
+      <Field name="employeeId" fields={fields} label="Karyawan">
+        <select
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          className={`${FIELD} mb-4 min-w-64`}
+        >
+          <option value="">Pilih karyawan…</option>
+          {employees.map((employee) => (
+            <option key={employee.id} value={employee.id}>
+              {employee.employeeNumber} — {employee.fullName}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       {employeeId && canManageBalance && (
         <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -258,55 +263,61 @@ export default function LeavePoliciesPage() {
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <select
-              value={form.leaveTypeId}
-              onChange={(e) => setForm((f) => ({ ...f, leaveTypeId: e.target.value }))}
-              className={FIELD}
-            >
-              {types
-                .filter((type) => type.deductFromBalance)
-                .map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
-                  </option>
-                ))}
-            </select>
+            <Field name="leaveTypeId" fields={fields} label="Jenis cuti">
+              <select
+                value={form.leaveTypeId}
+                onChange={(e) => setForm((f) => ({ ...f, leaveTypeId: e.target.value }))}
+                className={FIELD}
+              >
+                {types
+                  .filter((type) => type.deductFromBalance)
+                  .map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
 
-            <input
-              type="number"
-              step="0.5"
-              value={form.days}
-              onChange={(e) => setForm((f) => ({ ...f, days: e.target.value }))}
-              placeholder="± hari"
-              className={`${FIELD} w-28`}
-            />
+            <Field name="days" fields={fields} label="Jumlah hari">
+              <input
+                type="number"
+                step="0.5"
+                value={form.days}
+                onChange={(e) => setForm((f) => ({ ...f, days: e.target.value }))}
+                placeholder="± hari"
+                className={`${FIELD} w-28`}
+              />
+            </Field>
 
-            <input
-              value={form.reason}
-              onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-              placeholder="Alasan penyesuaian (wajib)"
-              className={`${FIELD} min-w-0 flex-1`}
-            />
+            <Field name="reason" fields={fields} label="Alasan">
+              <input
+                value={form.reason}
+                onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
+                placeholder="Alasan penyesuaian (wajib)"
+                className={`${FIELD} min-w-0 flex-1`}
+              />
+            </Field>
 
             <button
               onClick={() => void adjust()}
               disabled={busy || form.days === '' || form.reason.trim().length < 4}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
             >
-              {busy ? 'Menyimpan…' : 'Sesuaikan'}
+              {busy ? <Live>Menyimpan…</Live> : 'Sesuaikan'}
             </button>
           </div>
 
           {message && (
-            <p role={message.tone === 'error' ? 'alert' : 'status'}
+            <p
               className={`mt-3 rounded-md px-3 py-2 text-sm ${
                 message.tone === 'ok'
                   ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                   : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
               }`}
-            >
+            ><Live error={message.tone === 'error'}>
               {message.text}
-            </p>
+            </Live></p>
           )}
         </section>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, readError, permissionLabel, moduleLabels } from '@/lib/messages.ts';
+import { Field, Live, useFields } from '@/components/feedback.tsx';
+import { readError, permissionLabel, moduleLabels } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -36,6 +37,7 @@ export default function RolesPage() {
   const { api, can, refusal } = usePageSession('core');
   const canManage = can('iam.role.manage');
 
+  const { fields, report, clearFields } = useFields();
   const [roles, setRoles] = useState<Role[]>([]);
   const [catalog, setCatalog] = useState<PermissionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,12 +74,14 @@ export default function RolesPage() {
   const mulaiSunting = useCallback((role: Role) => {
     setEditing(role);
     setDraft(new Set(role.permissions));
+    clearFields();
     setMessage(null);
-  }, []);
+  }, [clearFields]);
 
   const simpan = useCallback(async () => {
     if (!editing) return;
     setBusy(true);
+    clearFields();
     setMessage(null);
 
     const response = await api(`/api/roles/${editing.id}/permissions`, {
@@ -93,10 +97,10 @@ export default function RolesPage() {
       setEditing(null);
       void load();
     } else {
-      setMessage({ tone: 'error', text: messageFor(await readError(response), catalog) });
+      setMessage({ tone: 'error', text: report(await readError(response), '', catalog) });
     }
     setBusy(false);
-  }, [api, catalog, draft, editing, load]);
+  }, [api, catalog, draft, editing, load, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -108,19 +112,19 @@ export default function RolesPage() {
       </p>
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mt-4 rounded-md px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
               : 'bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-500">Memuat…</p>
+        <p className="mt-6 text-sm text-slate-500"><Live>Memuat…</Live></p>
       ) : (
         <div className="mt-6 space-y-3">
           {roles.map((role) => (
@@ -179,19 +183,21 @@ export default function RolesPage() {
                       key={permission.code}
                       className="flex items-start gap-2 py-0.5 text-sm"
                     >
-                      <input
-                        type="checkbox"
-                        checked={draft.has(permission.code)}
-                        onChange={(e) =>
-                          setDraft((prev) => {
-                            const next = new Set(prev);
-                            if (e.target.checked) next.add(permission.code);
-                            else next.delete(permission.code);
-                            return next;
-                          })
-                        }
-                        className="mt-1"
-                      />
+                      <Field name="permissions" fields={fields}>
+                        <input
+                          type="checkbox"
+                          checked={draft.has(permission.code)}
+                          onChange={(e) =>
+                            setDraft((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(permission.code);
+                              else next.delete(permission.code);
+                              return next;
+                            })
+                          }
+                          className="mt-1"
+                        />
+                      </Field>
                       <span>
                         {permissionLabel(permission) ?? 'Hak akses tanpa nama'}
                       </span>

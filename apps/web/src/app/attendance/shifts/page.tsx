@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, readError } from '@/lib/messages.ts';
+import { readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
 import { usePageSession } from '@/lib/use-page-session.ts';
@@ -95,6 +96,7 @@ const POLA = [
 export default function ShiftsPage() {
   const { api, refusal, rawApi } = usePageSession('attendance');
 
+  const { fields, report, clearFields } = useFields();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,12 +117,12 @@ export default function ShiftsPage() {
 
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [policyBusy, setPolicyBusy] = useState(false);
-  const [policyMsg, setPolicyMsg] = useState<string | null>(null);
+  const [policyMsg, setPolicyMsg] = useState<{ text: string; error?: boolean } | null>(null);
 
   const [tahun, setTahun] = useState(() => new Date().getUTCFullYear());
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [holidayForm, setHolidayForm] = useState({ date: '', name: '', isJointLeave: false });
-  const [holidayMsg, setHolidayMsg] = useState<string | null>(null);
+  const [holidayMsg, setHolidayMsg] = useState<{ text: string; error?: boolean } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -148,6 +150,7 @@ export default function ShiftsPage() {
   const simpanPolicy = useCallback(
     async (perubahan: Partial<Policy>) => {
       setPolicyBusy(true);
+      clearFields();
       setPolicyMsg(null);
 
       const response = await api('/api/attendance/policy', {
@@ -157,13 +160,13 @@ export default function ShiftsPage() {
 
       if (response.ok) {
         setPolicy((await response.json()) as Policy);
-        setPolicyMsg('Tersimpan. Berlaku untuk ketukan berikutnya.');
+        setPolicyMsg({ text: 'Tersimpan. Berlaku untuk ketukan berikutnya.' });
       } else {
-        setPolicyMsg(messageFor(await readError(response)));
+        setPolicyMsg({ text: report(await readError(response)), error: true });
       }
       setPolicyBusy(false);
     },
-    [api],
+    [api, clearFields, report],
   );
 
   const loadHolidays = useCallback(async () => {
@@ -184,6 +187,7 @@ export default function ShiftsPage() {
   }, [loadPolicy]);
 
   const simpanHoliday = useCallback(async () => {
+    clearFields();
     setHolidayMsg(null);
     const response = await api('/api/attendance/holidays', {
       method: 'POST',
@@ -192,19 +196,18 @@ export default function ShiftsPage() {
     if (response.ok) {
       const json = (await response.json()) as { created: number; updated: number; revertedDays: number };
       setHolidayForm({ date: '', name: '', isJointLeave: false });
-      setHolidayMsg(
-        json.revertedDays > 0
+      setHolidayMsg({ text: json.revertedDays > 0
           ? `Tersimpan. ${json.revertedDays} hari jatah cuti dikembalikan karena tanggal ini tidak lagi ditandai cuti bersama.`
-          : 'Tersimpan.',
-      );
+          : 'Tersimpan.' });
       void loadHolidays();
     } else {
-      setHolidayMsg(messageFor(await readError(response)));
+      setHolidayMsg({ text: report(await readError(response)), error: true });
     }
-  }, [api, holidayForm, loadHolidays]);
+  }, [api, holidayForm, loadHolidays, clearFields, report]);
 
   const hapusHoliday = useCallback(
     async (holiday: Holiday) => {
+      clearFields();
       setHolidayMsg(null);
       const response = await api('/api/attendance/holidays', {
         method: 'DELETE',
@@ -212,23 +215,22 @@ export default function ShiftsPage() {
       });
       if (response.ok) {
         const json = (await response.json()) as { reverted: { employees: number; days: number } };
-        setHolidayMsg(
-          json.reverted.days > 0
+        setHolidayMsg({ text: json.reverted.days > 0
             ? `Dihapus. ${json.reverted.days} hari jatah cuti dikembalikan kepada ${json.reverted.employees} karyawan.`
-            : 'Dihapus.',
-        );
+            : 'Dihapus.' });
         void loadHolidays();
       } else {
-        setHolidayMsg('Gagal menghapus.');
+        setHolidayMsg({ text: 'Gagal menghapus.', error: true });
       }
     },
-    [api, loadHolidays],
+    [api, loadHolidays, clearFields],
   );
 
   const hariKerjaSeminggu = useMemo(() => 7 - dayOffs.length, [dayOffs]);
 
   const generate = useCallback(async () => {
     setBusy(true);
+    clearFields();
     setError(null);
     setResult(null);
 
@@ -247,10 +249,10 @@ export default function ShiftsPage() {
     if (response.ok) {
       setResult((await response.json()) as GenerateResult);
     } else {
-      setError(messageFor(await readError(response)));
+      setError(report(await readError(response)));
     }
     setBusy(false);
-  }, [api, selected, from, to, shiftId, dayOffs, overwrite]);
+  }, [api, selected, from, to, shiftId, dayOffs, overwrite, clearFields, report]);
 
   return (
     <AppShell refusal={refusal}>
@@ -264,7 +266,7 @@ export default function ShiftsPage() {
       <section className="mt-6">
         <h2 className="text-lg font-medium">Shift</h2>
         {loading ? (
-          <p className="mt-2 text-sm text-slate-500">Memuat…</p>
+          <p className="mt-2 text-sm text-slate-500"><Live>Memuat…</Live></p>
         ) : shifts.length === 0 ? (
           <p className="mt-2 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             Belum ada shift. Jadwal tetap dapat dibangkitkan tanpa shift — hari
@@ -318,13 +320,15 @@ export default function ShiftsPage() {
         {policy && (
           <div className="mt-4 space-y-4">
             <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={policy.requirePhoto}
-                disabled={policyBusy}
-                onChange={(e) => void simpanPolicy({ requirePhoto: e.target.checked })}
-                className="mt-1"
-              />
+              <Field name="requirePhoto" fields={fields}>
+                <input
+                  type="checkbox"
+                  checked={policy.requirePhoto}
+                  disabled={policyBusy}
+                  onChange={(e) => void simpanPolicy({ requirePhoto: e.target.checked })}
+                  className="mt-1"
+                />
+              </Field>
               <span>
                 Wajib foto swafoto
                 <span className="block text-xs text-slate-500">
@@ -336,13 +340,15 @@ export default function ShiftsPage() {
             </label>
 
             <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={policy.requireLocation}
-                disabled={policyBusy}
-                onChange={(e) => void simpanPolicy({ requireLocation: e.target.checked })}
-                className="mt-1"
-              />
+              <Field name="requireLocation" fields={fields}>
+                <input
+                  type="checkbox"
+                  checked={policy.requireLocation}
+                  disabled={policyBusy}
+                  onChange={(e) => void simpanPolicy({ requireLocation: e.target.checked })}
+                  className="mt-1"
+                />
+              </Field>
               <span>
                 Wajib data lokasi
                 <span className="block text-xs text-slate-500">
@@ -355,22 +361,24 @@ export default function ShiftsPage() {
               <span className="block text-slate-600 dark:text-slate-400">
                 Bila karyawan menolak izin lokasi atau kamera
               </span>
-              <select
-                value={policy.onPermissionDenied}
-                disabled={policyBusy}
-                onChange={(e) =>
-                  void simpanPolicy({
-                    onPermissionDenied: e.target.value as Policy['onPermissionDenied'],
-                  })
-                }
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-96"
-              >
-                <option value="ALLOW_FLAGGED">
-                  Tetap catat, tandai untuk ditinjau (disarankan)
-                </option>
-                <option value="BLOCK">Tolak — arahkan ke mesin absensi atau koreksi manual</option>
-                <option value="FALLBACK_ONLY">Hanya dari jaringan kantor</option>
-              </select>
+              <Field name="onPermissionDenied" fields={fields}>
+                <select
+                  value={policy.onPermissionDenied}
+                  disabled={policyBusy}
+                  onChange={(e) =>
+                    void simpanPolicy({
+                      onPermissionDenied: e.target.value as Policy['onPermissionDenied'],
+                    })
+                  }
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-96"
+                >
+                  <option value="ALLOW_FLAGGED">
+                    Tetap catat, tandai untuk ditinjau (disarankan)
+                  </option>
+                  <option value="BLOCK">Tolak — arahkan ke mesin absensi atau koreksi manual</option>
+                  <option value="FALLBACK_ONLY">Hanya dari jaringan kantor</option>
+                </select>
+              </Field>
               {/*
                 Peringatan ini muncul karena BLOCK adalah satu-satunya pilihan
                 yang dapat menghentikan seseorang bekerja. Karyawan yang ditolak
@@ -411,20 +419,22 @@ export default function ShiftsPage() {
               <span className="block text-slate-600 dark:text-slate-400">
                 Ambang tinjauan — skor di bawah ini masuk antrean HR
               </span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                defaultValue={policy.autoApproveThreshold}
-                disabled={policyBusy}
-                onBlur={(e) => {
-                  const nilai = Number(e.target.value);
-                  if (nilai !== policy.autoApproveThreshold) {
-                    void simpanPolicy({ autoApproveThreshold: nilai });
-                  }
-                }}
-                className="mt-1 w-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-              />
+              <Field name="autoApproveThreshold" fields={fields}>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  defaultValue={policy.autoApproveThreshold}
+                  disabled={policyBusy}
+                  onBlur={(e) => {
+                    const nilai = Number(e.target.value);
+                    if (nilai !== policy.autoApproveThreshold) {
+                      void simpanPolicy({ autoApproveThreshold: nilai });
+                    }
+                  }}
+                  className="mt-1 w-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                />
+              </Field>
               {/*
                 Angka 12% berasal dari docs/PLAN/12 §11: bila lebih dari itu masuk
                 antrean, HR berhenti meninjau dan skornya menjadi teater. Itu
@@ -442,20 +452,22 @@ export default function ShiftsPage() {
               <span className="block text-slate-600 dark:text-slate-400">
                 Retensi foto presensi (hari)
               </span>
-              <input
-                type="number"
-                min={1}
-                max={730}
-                defaultValue={policy.photoRetentionDays}
-                disabled={policyBusy}
-                onBlur={(e) => {
-                  const nilai = Number(e.target.value);
-                  if (nilai !== policy.photoRetentionDays) {
-                    void simpanPolicy({ photoRetentionDays: nilai });
-                  }
-                }}
-                className="mt-1 w-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-              />
+              <Field name="photoRetentionDays" fields={fields}>
+                <input
+                  type="number"
+                  min={1}
+                  max={730}
+                  defaultValue={policy.photoRetentionDays}
+                  disabled={policyBusy}
+                  onBlur={(e) => {
+                    const nilai = Number(e.target.value);
+                    if (nilai !== policy.photoRetentionDays) {
+                      void simpanPolicy({ photoRetentionDays: nilai });
+                    }
+                  }}
+                  className="mt-1 w-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                />
+              </Field>
               <span className="mt-1 block text-xs text-slate-500">
                 Foto wajah adalah data pribadi; UU PDP menuntutnya tidak disimpan
                 lebih lama dari keperluannya. Perubahan berlaku untuk foto yang
@@ -465,7 +477,7 @@ export default function ShiftsPage() {
             </label>
 
             {policyMsg && (
-              <p role="alert" className="text-sm text-slate-600 dark:text-slate-400">{policyMsg}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400"><Live error={policyMsg.error}>{policyMsg.text}</Live></p>
             )}
           </div>
         )}
@@ -474,12 +486,14 @@ export default function ShiftsPage() {
       <section className="mt-10 max-w-4xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">Hari libur &amp; cuti bersama</h2>
-          <input
-            type="number"
-            value={tahun}
-            onChange={(e) => setTahun(Number(e.target.value))}
-            className="w-24 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
-          />
+          <Field name="year" label="Tahun">
+            <input
+              type="number"
+              value={tahun}
+              onChange={(e) => setTahun(Number(e.target.value))}
+              className="w-24 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            />
+          </Field>
         </div>
 
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -519,21 +533,25 @@ export default function ShiftsPage() {
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             <span className="block text-slate-600 dark:text-slate-400">Tanggal</span>
-            <input
-              type="date"
-              value={holidayForm.date}
-              onChange={(e) => setHolidayForm((f) => ({ ...f, date: e.target.value }))}
-              className="mt-1 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-            />
+            <Field name="date" fields={fields}>
+              <input
+                type="date"
+                value={holidayForm.date}
+                onChange={(e) => setHolidayForm((f) => ({ ...f, date: e.target.value }))}
+                className="mt-1 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+              />
+            </Field>
           </label>
           <label className="flex-1 text-sm">
             <span className="block text-slate-600 dark:text-slate-400">Nama</span>
-            <input
-              value={holidayForm.name}
-              onChange={(e) => setHolidayForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="mis. Hari Raya Idul Fitri"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-            />
+            <Field name="name" fields={fields}>
+              <input
+                value={holidayForm.name}
+                onChange={(e) => setHolidayForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="mis. Hari Raya Idul Fitri"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+              />
+            </Field>
           </label>
           {/*
             Pembedaan ini bukan tata nama, dan karena itu dijelaskan di layar.
@@ -544,11 +562,13 @@ export default function ShiftsPage() {
             terlihat sampai seseorang menghitung ulang saldonya sendiri.
           */}
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input
-              type="checkbox"
-              checked={holidayForm.isJointLeave}
-              onChange={(e) => setHolidayForm((f) => ({ ...f, isJointLeave: e.target.checked }))}
-            />
+            <Field name="isJointLeave" fields={fields}>
+              <input
+                type="checkbox"
+                checked={holidayForm.isJointLeave}
+                onChange={(e) => setHolidayForm((f) => ({ ...f, isJointLeave: e.target.checked }))}
+              />
+            </Field>
             Cuti bersama
           </label>
           <button
@@ -569,7 +589,7 @@ export default function ShiftsPage() {
         )}
 
         {holidayMsg && (
-          <p role="alert" className="mt-2 text-sm text-slate-600 dark:text-slate-400">{holidayMsg}</p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400"><Live error={holidayMsg.error}>{holidayMsg.text}</Live></p>
         )}
       </section>
 
@@ -579,21 +599,25 @@ export default function ShiftsPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             <span className="block text-slate-600 dark:text-slate-400">Dari tanggal</span>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-            />
+            <Field name="from" fields={fields}>
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+              />
+            </Field>
           </label>
           <label className="text-sm">
             <span className="block text-slate-600 dark:text-slate-400">Sampai tanggal</span>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
-            />
+            <Field name="to" fields={fields}>
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+              />
+            </Field>
           </label>
         </div>
 
@@ -624,17 +648,19 @@ export default function ShiftsPage() {
           <div className="mt-1 flex flex-wrap gap-3">
             {HARI.map((h) => (
               <label key={h.value} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={dayOffs.includes(h.value)}
-                  onChange={(e) =>
-                    setDayOffs((prev) =>
-                      e.target.checked
-                        ? [...prev, h.value]
-                        : prev.filter((d) => d !== h.value),
-                    )
-                  }
-                />
+                <Field name="dayOffWeekdays" fields={fields}>
+                  <input
+                    type="checkbox"
+                    checked={dayOffs.includes(h.value)}
+                    onChange={(e) =>
+                      setDayOffs((prev) =>
+                        e.target.checked
+                          ? [...prev, h.value]
+                          : prev.filter((d) => d !== h.value),
+                      )
+                    }
+                  />
+                </Field>
                 {h.label}
               </label>
             ))}
@@ -643,18 +669,20 @@ export default function ShiftsPage() {
 
         <label className="mt-4 block text-sm">
           <span className="block text-slate-600 dark:text-slate-400">Shift untuk hari masuk</span>
-          <select
-            value={shiftId}
-            onChange={(e) => setShiftId(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-80"
-          >
-            <option value="">Tanpa shift tetap</option>
-            {shifts.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.start}–{s.end})
-              </option>
-            ))}
-          </select>
+          <Field name="shiftId" fields={fields}>
+            <select
+              value={shiftId}
+              onChange={(e) => setShiftId(e.target.value)}
+              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-80"
+            >
+              <option value="">Tanpa shift tetap</option>
+              {shifts.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.start}–{s.end})
+                </option>
+              ))}
+            </select>
+          </Field>
         </label>
 
         <div className="mt-6">
@@ -678,18 +706,20 @@ export default function ShiftsPage() {
           <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-slate-200 p-2 dark:border-slate-800">
             {employees.map((e) => (
               <label key={e.id} className="flex items-center gap-2 py-1 text-sm">
-                <input
-                  type="checkbox"
-                  checked={selected.has(e.id)}
-                  onChange={(ev) =>
-                    setSelected((prev) => {
-                      const next = new Set(prev);
-                      if (ev.target.checked) next.add(e.id);
-                      else next.delete(e.id);
-                      return next;
-                    })
-                  }
-                />
+                <Field name="employeeIds" fields={fields}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(e.id)}
+                    onChange={(ev) =>
+                      setSelected((prev) => {
+                        const next = new Set(prev);
+                        if (ev.target.checked) next.add(e.id);
+                        else next.delete(e.id);
+                        return next;
+                      })
+                    }
+                  />
+                </Field>
                 <span className="font-mono text-xs text-slate-500">{e.employeeNumber}</span>
                 {e.fullName}
               </label>
@@ -704,12 +734,14 @@ export default function ShiftsPage() {
           adalah cara kehilangan kepercayaan pada penjadwalan dalam satu kali pakai.
         */}
         <label className="mt-6 flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={overwrite}
-            onChange={(e) => setOverwrite(e.target.checked)}
-            className="mt-1"
-          />
+          <Field name="overwrite" fields={fields}>
+            <input
+              type="checkbox"
+              checked={overwrite}
+              onChange={(e) => setOverwrite(e.target.checked)}
+              className="mt-1"
+            />
+          </Field>
           <span>
             Timpa jadwal yang sudah ada
             <span className="block text-slate-500">
@@ -724,34 +756,34 @@ export default function ShiftsPage() {
           disabled={busy || selected.size === 0}
           className="mt-6 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
         >
-          {busy ? 'Membangkitkan…' : 'Bangkitkan jadwal'}
+          {busy ? <Live>Membangkitkan…</Live> : 'Bangkitkan jadwal'}
         </button>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+          <p className="mt-3 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200"><Live error>
             {error}
-          </p>
+          </Live></p>
         )}
 
         {result && (
           <div className="mt-3 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
             <p>
-              {result.created} jadwal dibuat, {result.updated} diperbarui untuk{' '}
-              {result.employees} karyawan.
+              <Live>{result.created} jadwal dibuat, {result.updated} diperbarui untuk{' '}
+              {result.employees} karyawan.</Live>
             </p>
             {result.skipped > 0 && (
-              <p className="mt-1">
+              <p className="mt-1"><Live error>
                 {result.skipped} tanggal dilewati karena sudah punya jadwal. Centang
                 &ldquo;timpa&rdquo; bila memang ingin menggantinya.
-              </p>
+              </Live></p>
             )}
             {result.outsideEmployment > 0 && (
               // Disebut eksplisit, bukan didiamkan. Karyawan yang resign tetapi
               // punya jadwal sampai akhir tahun akan tercatat ALFA setiap hari,
               // dan angka kehadiran seluruh perusahaan ikut rusak.
               <p className="mt-1">
-                {result.outsideEmployment} tanggal di luar masa kerja tidak
-                dijadwalkan — sebelum tanggal masuk atau setelah tanggal keluar.
+                <Live>{result.outsideEmployment} tanggal di luar masa kerja tidak
+                dijadwalkan — sebelum tanggal masuk atau setelah tanggal keluar.</Live>
               </p>
             )}
           </div>

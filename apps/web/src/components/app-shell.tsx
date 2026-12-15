@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -39,7 +40,7 @@ export function AppShell({ children, refusal }: { children: ReactNode; refusal?:
   if (status !== 'authenticated' || !bootstrap) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
-        Memuat…
+        <Live>Memuat…</Live>
       </div>
     );
   }

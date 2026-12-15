@@ -1,5 +1,6 @@
 'use client';
 
+import { Field, Live } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
 import { statusLabel } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
@@ -107,14 +108,14 @@ export default function EmployeesPage() {
             disabled={unduhBusy !== null}
             className="rounded-md border border-slate-300 px-3 py-2 text-sm transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            {unduhBusy === 'karyawan.xlsx' ? 'Menyiapkan…' : 'Ekspor Excel'}
+            {unduhBusy === 'karyawan.xlsx' ? <Live>Menyiapkan…</Live> : 'Ekspor Excel'}
           </button>
           <button
             onClick={() => void unduh('/api/employees/template', 'templat-karyawan.xlsx')}
             disabled={unduhBusy !== null}
             className="rounded-md border border-slate-300 px-3 py-2 text-sm transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            {unduhBusy === 'templat-karyawan.xlsx' ? 'Menyiapkan…' : 'Unduh templat'}
+            {unduhBusy === 'templat-karyawan.xlsx' ? <Live>Menyiapkan…</Live> : 'Unduh templat'}
           </button>
           <Link
             href="/employees/import"
@@ -139,24 +140,26 @@ export default function EmployeesPage() {
                 ? 'border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
                 : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
           }`}
-        >
+        ><Live error={!unduhan.ok}>
           {!unduhan.ok
             ? unduhan.error
             : unduhan.truncated
               ? `Hasil ekspor DIPOTONG pada ${unduhan.rows?.toLocaleString('id-ID')} baris. Berkas ini tidak memuat seluruh karyawan — persempit pencarian, lalu ekspor per bagian.`
               : `${unduhan.fileName} tersimpan${unduhan.rows !== null ? ` (${unduhan.rows.toLocaleString('id-ID')} baris)` : ''}.`}
-        </p>
+        </Live></p>
       )}
 
-      <input
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setPage(0);
-        }}
-        placeholder="Cari nama, nomor karyawan, atau email…"
-        className="mb-4 w-full max-w-md rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
-      />
+      <Field name="search" label="Pencarian">
+        <input
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+          placeholder="Cari nama, nomor karyawan, atau email…"
+          className="mb-4 w-full max-w-md rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
+        />
+      </Field>
 
       <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <DataTable className="w-full text-left text-sm">
@@ -174,7 +177,7 @@ export default function EmployeesPage() {
             {loading && rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
-                  Memuat…
+                  <Live quiet={Boolean(search)}>Memuat…</Live>
                 </td>
               </tr>
             )}

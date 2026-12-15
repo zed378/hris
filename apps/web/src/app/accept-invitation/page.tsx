@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TokenPasswordForm } from '@/components/token-password-form.tsx';
@@ -48,7 +49,7 @@ function AcceptInvitationInner() {
 
 export default function AcceptInvitationPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400">Memuat…</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-400"><Live>Memuat…</Live></div>}>
       <AcceptInvitationInner />
     </Suspense>
   );

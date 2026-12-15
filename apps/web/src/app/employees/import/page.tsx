@@ -1,7 +1,8 @@
 'use client';
 
+import { Field, Live, useFields } from '@/components/feedback.tsx';
 import { DataTable } from '@/components/data-table.tsx';
-import { messageFor, apiError } from '@/lib/messages.ts';
+import { apiError } from '@/lib/messages.ts';
 import { useCallback, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -61,6 +62,7 @@ export default function ImportPage() {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const { fields, report, clearFields } = useFields();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export default function ImportPage() {
   const upload = useCallback(
     async (file: File) => {
       setBusy(true);
+      clearFields();
       setError(null);
       setResult(null);
 
@@ -83,19 +86,20 @@ export default function ImportPage() {
         | null;
 
       if (!response.ok) {
-        setError(messageFor(apiError(response, json)));
+        setError(report(apiError(response, json)));
         setPreview(null);
       } else {
         setPreview(json as Preview);
       }
       setBusy(false);
     },
-    [api, capture],
+    [api, capture, clearFields, report],
   );
 
   const commit = useCallback(async () => {
     if (!preview) return;
     setBusy(true);
+    clearFields();
     setError(null);
 
     const response = await api(`/api/employees/import/${preview.jobId}/commit`, { method: 'POST' });
@@ -104,13 +108,13 @@ export default function ImportPage() {
       | { committed: number; skipped: number; error?: { message: string } }
       | null;
 
-    if (!response.ok) setError(messageFor(apiError(response, json)));
+    if (!response.ok) setError(report(apiError(response, json)));
     else {
       setResult({ committed: json!.committed, skipped: json!.skipped });
       setPreview(null);
     }
     setBusy(false);
-  }, [api, capture, preview]);
+  }, [api, capture, preview, clearFields, report]);
 
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -155,23 +159,21 @@ export default function ImportPage() {
                 disabled={busy}
                 className="mt-3 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60"
               >
-                {busy ? 'Memproses…' : 'Pilih berkas'}
+                {busy ? <Live>Memproses…</Live> : 'Pilih berkas'}
               </button>
 
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".xlsx"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void upload(file);
-                  // Direset supaya memilih berkas yang sama dua kali tetap memicu
-                  // unggahan — hal yang pasti dilakukan orang setelah memperbaiki
-                  // berkasnya di Excel tanpa mengganti namanya.
-                  e.target.value = '';
-                }}
-              />
+              <Field name="file" fields={fields} label="Berkas">
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".xlsx"
+                  className="sr-only focus:not-sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void upload(file);
+                  }}
+                />
+              </Field>
             </div>
 
             <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -193,11 +195,10 @@ export default function ImportPage() {
 
         {error && (
           <p
-            role="alert"
             className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-          >
+          ><Live error>
             {error}
-          </p>
+          </Live></p>
         )}
 
         {/* Langkah 2 — tinjau */}
@@ -213,6 +214,9 @@ export default function ImportPage() {
                 )}
               </p>
 
+              <Live className="sr-only" error={preview.errorRows > 0}>
+                {preview.validRows} baris siap disimpan. {preview.errorRows} perlu diperbaiki.
+              </Live>
               <div className="mt-3 grid grid-cols-3 gap-3 text-center">
                 <Stat label="Baris terbaca" value={preview.totalRows} />
                 <Stat label="Siap disimpan" value={preview.validRows} tone="good" />
@@ -293,7 +297,7 @@ export default function ImportPage() {
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60"
               >
                 {busy
-                  ? 'Menyimpan…'
+                  ? <Live>Menyimpan…</Live>
                   : `Simpan ${preview.validRows} karyawan${
                       preview.errorRows > 0 ? ` (lewati ${preview.errorRows})` : ''
                     }`}
@@ -301,6 +305,7 @@ export default function ImportPage() {
               <button
                 onClick={() => {
                   setPreview(null);
+                  clearFields();
                   setError(null);
                 }}
                 disabled={busy}
@@ -316,14 +321,14 @@ export default function ImportPage() {
         {result && (
           <section className="rounded-lg border border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-4xl">✅</p>
-            <h2 className="mt-3 text-lg font-semibold">
+            <h2 className="mt-3 text-lg font-semibold"><Live>
               {result.committed} karyawan tersimpan
-            </h2>
+            </Live></h2>
             {result.skipped > 0 && (
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400"><Live error>
                 {result.skipped} baris dilewati karena masih bermasalah. Perbaiki di Excel
                 lalu unggah ulang berkasnya.
-              </p>
+              </Live></p>
             )}
 
             <div className="mt-5 flex justify-center gap-3">

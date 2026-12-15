@@ -1,5 +1,6 @@
 'use client';
 
+import { Live } from '@/components/feedback.tsx';
 import { messageFor, apiError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from '@/components/app-shell.tsx';
@@ -113,7 +114,7 @@ export default function SubscriptionPage() {
   if (!data) {
     return (
       <AppShell refusal={refusal}>
-        <p className="text-sm text-slate-400">Memuat…</p>
+        <p className="text-sm text-slate-400"><Live>Memuat…</Live></p>
       </AppShell>
     );
   }
@@ -151,15 +152,15 @@ export default function SubscriptionPage() {
       </p>
 
       {message && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'}
+        <p
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
             message.tone === 'ok'
               ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300'
           }`}
-        >
+        ><Live error={message.tone === 'error'}>
           {message.text}
-        </p>
+        </Live></p>
       )}
 
       <div className="space-y-2">
@@ -228,7 +229,7 @@ export default function SubscriptionPage() {
                   }
                 >
                   {busy === module.code
-                    ? 'Menyimpan…'
+                    ? <Live>Menyimpan…</Live>
                     : module.enabled
                       ? 'Nonaktifkan'
                       : 'Aktifkan'}
@@ -263,7 +264,7 @@ export default function SubscriptionPage() {
           disabled={busy !== null}
           className="mt-3 rounded-md border border-slate-300 px-3 py-2 text-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
-          {busy === 'export' ? 'Menyiapkan berkas…' : 'Unduh data perusahaan'}
+          {busy === 'export' ? <Live>Menyiapkan berkas…</Live> : 'Unduh data perusahaan'}
         </button>
       </section>
     </AppShell>

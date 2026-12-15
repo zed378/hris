@@ -1,6 +1,7 @@
 'use client';
 
-import { messageFor, readError } from '@/lib/messages.ts';
+import { Live } from '@/components/feedback.tsx';
+import { mapValidation, messageFor, readError } from '@/lib/messages.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
@@ -69,7 +70,7 @@ export default function EmployeeGridPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [summary, setSummary] = useState<{ saved: number; failed: number } | null>(null);
+  const [summary, setSummary] = useState<{ saved: number; failed: number; issue?: string } | null>(null);
   const draft = useRef<Draft>({});
   const [dirtyCount, setDirtyCount] = useState(0);
 
@@ -108,14 +109,16 @@ export default function EmployeeGridPage() {
     if (changes.length === 0) return;
 
     setSaving(true);
+    setSummary(null);
     const response = await api('/api/employees/bulk', {
       method: 'PATCH',
       body: JSON.stringify({ changes }),
     });
 
     if (!response.ok) {
-      const saveError = messageFor(await readError(response));
-      setSummary({ saved: 0, failed: changes.length });
+      const error = await readError(response);
+      const saveError = mapValidation(error, []).summary || messageFor(error);
+      setSummary({ saved: 0, failed: changes.length, issue: saveError });
       setRows((current) =>
         current.map((row) =>
           draft.current[row.id]
@@ -242,7 +245,7 @@ export default function EmployeeGridPage() {
             className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-50"
           >
             {saving
-              ? 'Menyimpan…'
+              ? <Live>Menyimpan…</Live>
               : dirtyCount > 0
                 ? `Simpan ${dirtyCount} baris`
                 : 'Tidak ada perubahan'}
@@ -263,6 +266,7 @@ export default function EmployeeGridPage() {
         </p>
       )}
 
+      {loading && <Live className="sr-only">Memuat…</Live>}
       {summary && (
         <p
           className={`mb-4 rounded-lg px-4 py-3 text-sm ${
@@ -270,11 +274,11 @@ export default function EmployeeGridPage() {
               ? 'border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
               : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
           }`}
-        >
+        ><Live error={summary.failed > 0}>
           {summary.saved} baris tersimpan
-          {summary.failed > 0 &&
+          {summary.issue ? `. ${summary.issue}` : summary.failed > 0 &&
             `, ${summary.failed} gagal. Alasannya ada di kolom Catatan pada barisnya, dan perubahan Anda masih tersimpan di layar.`}
-        </p>
+        </Live></p>
       )}
 
       <div style={{ height: 'calc(100vh - 320px)', minHeight: 420 }}>
@@ -290,7 +294,7 @@ export default function EmployeeGridPage() {
           rowSelection={{ mode: 'multiRow', headerCheckbox: false }}
           defaultColDef={{ sortable: true, filter: true, resizable: true }}
           overlayNoRowsTemplate={
-            loading ? 'Memuat…' : 'Belum ada karyawan. Impor dari Excel terlebih dahulu.'
+            loading ? '<span aria-hidden="true">Memuat…</span>' : 'Belum ada karyawan. Impor dari Excel terlebih dahulu.'
           }
         />
       </div>

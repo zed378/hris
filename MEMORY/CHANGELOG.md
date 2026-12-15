@@ -10,6 +10,10 @@ Entries before 2026-09-13 are **reconstructed** from commit messages and `docs/P
 
 ## Unreleased
 
+### 2026-12-15 — Forms point at the field that is wrong
+
+A validation error from the server now appears under its field and moves focus there, with the rest in a summary. Loading, success and error messages are announced to screen readers on every page. The tenant status change in `/admin` asks for its reason in the page rather than in a browser prompt. [Record](./records/2026-12-15-announcements-and-field-errors.md)
+
 ### 2026-12-15 — Personal pages fit a phone
 
 My attendance, my leave and my payslips stack their rows on phones, and a failed load says so instead of showing an empty list. [Record](./records/2026-12-15-pocket-pages.md)
